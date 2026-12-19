@@ -1,10 +1,19 @@
 # VPN Tray for NordLayer
 
-**0.6.2 beta** · [Español](../README.md) · [Report an issue](https://github.com/serenity-devs/nordlayer-linux-client/issues)
+**0.9.0 RC1** · [Español](../README.md) · [Report an issue](https://github.com/serenity-devs/nordlayer-linux-client/issues)
 
 An independent, unofficial Linux desktop interface for the NordLayer command-line client. A NordLayer account and the [official Linux client](https://help.nordlayer.com/docs/installing-on-linux) are required to connect. The VPN software is installed separately.
 
 ![Connection panel with sample data](screenshots/connected-en.png)
+
+## Downloads
+
+| System | GitHub release assets |
+|---|---|
+| Ubuntu or Debian | [Download DEB](https://github.com/serenity-devs/nordlayer-linux-client/releases) · `_all.deb` |
+| Fedora or openSUSE Tumbleweed | [Download RPM](https://github.com/serenity-devs/nordlayer-linux-client/releases) · `.noarch.rpm` |
+
+Verify the [signed checksums](FIRMAS.md) before installation. Substitute the actual filename in the examples below.
 
 ## Install and run
 
@@ -12,11 +21,11 @@ Choose the package for your distribution from [Releases](https://github.com/sere
 
 **Fedora**
 
-    sudo dnf install ./vpn-tray-for-nordlayer-0.6.2-1.noarch.rpm
+    sudo dnf install ./vpn-tray-for-nordlayer-0.9.0-1.noarch.rpm
 
 **openSUSE Tumbleweed**
 
-    sudo zypper install ./vpn-tray-for-nordlayer-0.6.2-1.noarch.rpm
+    sudo zypper install ./vpn-tray-for-nordlayer-0.9.0-1.noarch.rpm
 
 Check downloads against SHA256SUMS. Remove the app with `sudo dnf remove vpn-tray-for-nordlayer` or `sudo zypper remove vpn-tray-for-nordlayer`.
 
@@ -24,14 +33,7 @@ Check downloads against SHA256SUMS. Remove the app with `sudo dnf remove vpn-tra
 
 **Ubuntu and Debian**
 
-To build the package on Ubuntu or Debian with the required packages available, run
-
-    git clone https://github.com/serenity-devs/nordlayer-linux-client.git
-    cd nordlayer-linux-client
-    ./build.sh
-    sudo apt install ./dist/vpn-tray-for-nordlayer_0.6.2_all.deb
-
-If you already have the package, from the directory containing it run `sudo apt install ./vpn-tray-for-nordlayer_0.6.2_all.deb`. Launch VPN Tray for NordLayer from your desktop menu as a regular user. If the official client is missing, follow the installation guide and click **Refresh**.
+From the download directory, run `sudo apt install ./vpn-tray-for-nordlayer_0.9.0_all.deb`. Launch VPN Tray for NordLayer from your desktop menu as a regular user. If the official client is missing, follow the installation guide and click **Refresh**.
 
 Sign in, complete your organization's authentication steps and select a private or shared gateway. The app remembers your choice. Selecting a different gateway takes effect on your next connection.
 
@@ -51,11 +53,23 @@ The RPM and DEB do not carry native package signatures. For manual installation,
 
 ![Preferences](screenshots/preferences-en.png)
 
+## Status and troubleshooting
+
+An amber shield and activity bar indicate an operation in progress. After six seconds, the panel shows elapsed time. Some trays show only a static icon.
+
+![Connecting to a sample gateway](screenshots/activity-en.png)
+
+Checks run every 15 seconds while connected and 30 while disconnected in the background, or every 8 seconds with the panel open. During transitions the interval is 2 seconds. It is 30 seconds when signed out and 2 minutes when the client is missing. Checks never overlap. NetworkManager and systemd-logind can trigger checks after network changes and resume. Both are optional.
+
+- **Missing icon?** Check hidden icons or launch the app again to restore the panel.
+- **Still waiting?** Run `nordlayer status` to confirm the connection before relying on it.
+- **Missing RC1?** Enable beta releases. If PackageKit is unavailable, install the verified package manually.
+
 ## Privacy and support
 
 The selected gateway ID and preferences are stored in the user's Qt configuration. The organization ID is a command argument. Passwords and verification codes are sent to the interactive client without being added to command arguments or saved by this interface. Privacy mode hides account, organization, network and IP in the panel. Gateway and protocol remain visible. Never include sign-in links or credentials in issue reports.
 
-Plasma 6 was tested with version 0.3.0. Other desktop integrations have been tested with simulations only. To remove the app, disable autostart, quit and run `sudo apt remove vpn-tray-for-nordlayer`.
+The reference desktop is KDE Plasma 6 on Ubuntu. Other desktop integrations have been tested with simulations only. To remove the app, disable autostart, quit and run `sudo apt remove vpn-tray-for-nordlayer`.
 
 ## License
 

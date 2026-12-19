@@ -3,7 +3,7 @@ from html import escape
 from updates import Updates, VERSION
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QIcon, QPixmap, QPalette
-from PyQt6.QtWidgets import (QApplication,QCheckBox,QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
+from PyQt6.QtWidgets import (QApplication,QScrollArea,QWidget,QCheckBox,QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
     QProxyStyle, QStyle, QListView, QStyledItemDelegate,
     QComboBox, QDialogButtonBox, QFrame, QGridLayout, QSizePolicy)
 from tray import ROOT
@@ -48,8 +48,30 @@ def heading(text, size=12):
     return label
 
 
-def form(dialog):
-    layout = QVBoxLayout(dialog)
+class Viewport(QScrollArea):
+    """Fit the content normally, scroll vertically on short screens."""
+    def sizeHint(self):
+        hint = self.widget().sizeHint()
+        hint.setHeight(min(hint.height(), max(160, self.screen().availableGeometry().height()-88)))
+        return hint
+
+
+def scrolling(window):
+    outer = QVBoxLayout(window)
+    outer.setContentsMargins(0,0,0,0)
+    area = Viewport()
+    area.setWidgetResizable(True)
+    area.setFrameShape(QFrame.Shape.NoFrame)
+    area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    content = QWidget()
+    layout = QVBoxLayout(content)
+    area.setWidget(content)
+    outer.addWidget(area)
+    return layout
+
+
+def form(dialog, scroll=False):
+    layout = scrolling(dialog) if scroll else QVBoxLayout(dialog)
     layout.setContentsMargins(24,22,24,22)
     layout.setSpacing(16)
     dialog.setMinimumWidth(min(540, dialog.screen().availableGeometry().width()-48))
@@ -144,7 +166,7 @@ class Connection(QFrame):
 def help_dialog(parent):
     dlg = QDialog(parent)
     dlg.setWindowTitle(tr('Ayuda · Bandeja VPN para NordLayer'))
-    layout = form(dlg)
+    layout = form(dlg, True)
     layout.addWidget(heading(tr('Cómo usar el icono de la bandeja'),15))
     def paragraph(text):
         label = QLabel(text)
@@ -187,7 +209,7 @@ class Preferences(QDialog):
     def __init__(self, parent, settings, autostart):
         super().__init__(parent)
         self.setWindowTitle(tr('Preferencias'))
-        layout = form(self)
+        layout = form(self, True)
         layout.addWidget(heading(tr('Idioma de la aplicación')))
         self.language = QComboBox()
         self.language.setAccessibleName(tr('Idioma de la aplicación'))

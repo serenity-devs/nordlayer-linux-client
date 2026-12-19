@@ -136,7 +136,10 @@ class DailyCheck(QObject):
         now = int(time.time())
         last = self.settings.value('lastCheck', 0, type=int)
         if self.fetch.reply is None and not 0 <= now - last < 86400:
-            self.settings.setValue('lastCheck', now)
+            attempt = self.settings.value('lastAttempt', 0, type=int)
+            if 0 <= now - attempt < 900:
+                return
+            self.settings.setValue('lastAttempt', now)
             self.settings.sync()
             self.fetch.start()
 
@@ -147,6 +150,9 @@ class DailyCheck(QObject):
             result = latest(data, self.settings.value('includeBeta', False, type=bool))
         except (ValueError, RecursionError):
             return
+        self.settings.setValue('lastCheck', int(time.time()))
+        self.settings.remove('lastAttempt')
+        self.settings.sync()
         if newer(result) and self.settings.value('lastNotified') != result[1]:
             self.notify(tr('Nueva versión disponible') + ' · ' + result[1] + ' · ' + tr('Preferencias'))
             self.settings.setValue('lastNotified', result[1])
@@ -157,6 +163,7 @@ class Updates(QFrame):
         super().__init__(parent)
         self.fetch = Fetch(self)
         self.fetch.done.connect(self.finish)
+        self.dialog = parent
         self.installing = False
         self.restart = False
         parent.finished.connect(self.fetch.abort)
@@ -317,7 +324,7 @@ class Updates(QFrame):
         self.busy(False)
         if data:
             self.installing = True
-            self.parentWidget().setEnabled(False)
+            self.dialog.setEnabled(False)
             self.bar.setRange(0, 0)
             self.message.setText(tr('Esperando al instalador del sistema…'))
             self.installer = Installation(self)
@@ -325,17 +332,17 @@ class Updates(QFrame):
             if self.installer.start(data, self.asset, self.tag[1:]):
                 return
         self.installing = False
-        self.parentWidget().setEnabled(True)
+        self.dialog.setEnabled(True)
         self.bar.hide()
         self.message.setText(tr('Descarga o verificación fallida. No se ha instalado nada.'))
 
     def installed(self, success):
         self.installing = False
-        self.parentWidget().setEnabled(True)
+        self.dialog.setEnabled(True)
         self.bar.hide()
         if success:
             self.restart = True
-            self.parentWidget().accept()
+            self.dialog.accept()
         else:
             self.message.setText(tr('No se pudo confirmar la instalación. Comprueba PackageKit o instala el paquete desde GitHub.'))
 

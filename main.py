@@ -1,19 +1,21 @@
 #!/usr/bin/python3
 import sys
+import time
 import os
 import threading
 import queue
 import dbus
 from dbus.mainloop.pyqt6 import DBusQtMainLoop
-from PyQt6.QtCore import QSettings, QTimer, QThread, pyqtSignal, QUrl, Qt, QProcess
+from PyQt6.QtCore import QEvent, QSettings, QTimer, QThread, pyqtSignal, QUrl, Qt, QProcess
 from PyQt6.QtGui import QDesktopServices, QIcon
-from PyQt6.QtWidgets import (QApplication,QWidget,QLabel,QPushButton,QVBoxLayout,
-    QHBoxLayout,QMessageBox,QLineEdit)
+from PyQt6.QtWidgets import (QApplication,QWidget,QLabel,QPushButton,
+    QProgressBar,QHBoxLayout,QMessageBox,QLineEdit)
 import backend
+import events
 from updates import DailyCheck
 from installer import LAUNCHER
 from i18n import tr, set_language
-from widgets import GatewayBox, Preferences, Connection, ask, help_dialog, heading, symbol
+from widgets import GatewayBox, Preferences, Connection, ask, help_dialog, heading, symbol, scrolling
 from tray import Tray, DesktopTray, is_plasma, APP, SNI
 
 INSTALL_URL = 'https://help.nordlayer.com/docs/installing-on-linux'
@@ -61,20 +63,36 @@ def inspect(load=False):
     if key in ('off','on') and load:
         rc, data = backend.run('gateways')
         rows = backend.gateways(data) if rc == 0 else {}
-    return key, rows, backend.details(output) if key == 'on' else {}
+    details = backend.details(output) if key == 'on' else {}
+    if key == 'unknown' and code:
+        details['problem'] = problem_text(output)
+    return key, rows, details
 
 def change(action, preferred):
-    key, rows, _ = inspect(True)
+    key, rows, _ = inspect(action == 'connect')
     if action == 'connect' and key == 'off':
         target = backend.select_gateway(rows, preferred)
         if not target:
             return tr('Selecciona un servidor disponible antes de conectar.')
-        code, _ = backend.run('connect',target)
+        code, output = backend.run('connect',target)
     elif action == 'disconnect' and key == 'on':
-        code, _ = backend.run('disconnect')
+        code, output = backend.run('disconnect')
     else:
         return tr('El estado ha cambiado o no está disponible. Revisa la conexión.')
-    return tr('NordLayer no pudo completar la operación. Revisa las políticas de tu empresa.') if code else ''
+    return problem_text(output) if code else ''
+
+
+def problem_text(output):
+    text = output.lower()
+    if 'tiempo de espera' in text or 'timed out' in text:
+        return tr('NordLayer ha tardado demasiado en responder. Comprueba el estado antes de repetir la operación.')
+    if backend.state(1, output) == 'out':
+        return tr('La sesión ha terminado. Vuelve a iniciar sesión.')
+    if 'daemon' in text or 'service unavailable' in text:
+        return tr('El servicio de NordLayer no responde. Comprueba que esté en ejecución.')
+    if 'network is unreachable' in text or 'no internet' in text:
+        return tr('No hay conexión de red. Comprueba tu acceso a Internet.')
+    return tr('NordLayer no pudo completar la operación. Revisa las políticas de tu empresa.')
 
 class Panel(QWidget):
     def __init__(self, bus):
@@ -87,8 +105,26 @@ class Panel(QWidget):
         self.job = None
         self.busy = False
         self.ready = False
+        self.queued = None
+        self.exiting = False
+        self.recheck = False
+        self.activity = ''
+        self.signing_in = False
+        self.started = None
+        self.frame = 0
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.timeout.connect(self.refresh)
+        self.debounce = QTimer(self)
+        self.debounce.setSingleShot(True)
+        self.debounce.timeout.connect(self.recheck_state)
+        self.animation = QTimer(self)
+        self.animation.timeout.connect(self.animate)
+        self.slow = QTimer(self)
+        self.slow.setSingleShot(True)
+        self.slow.timeout.connect(self.slow_query)
         self.setFixedWidth(min(508, self.screen().availableGeometry().width()-48))
-        layout = QVBoxLayout(self)
+        layout = self.content = scrolling(self)
         layout.setContentsMargins(24,22,24,20)
         layout.setSpacing(12)
         def label(text='',size=10):
@@ -112,9 +148,17 @@ class Panel(QWidget):
         self.logo = QLabel()
         header.addWidget(self.logo)
         self.title = heading('',15)
+        self.title.setTextFormat(Qt.TextFormat.PlainText)
         header.addWidget(self.title,1)
         self.help = button('',lambda:help_dialog(self),header)
         self.help.setIcon(symbol('help-contents'))
+        self.progress = QProgressBar()
+        self.progress.setRange(0, 0)
+        self.progress.setTextVisible(False)
+        self.progress.setFixedHeight(5)
+        layout.addWidget(self.progress)
+        self.elapsed = label()
+        self.elapsed.hide()
         self.connection = Connection()
         layout.addWidget(self.connection)
         self.note = label()
@@ -130,7 +174,7 @@ class Panel(QWidget):
         self.power.setStyleSheet('font-weight:bold;font-size:12pt')
         row = line()
         self.account = button('',self.account_click,row)
-        self.reload = button('',lambda:self.refresh(True),row)
+        self.reload = button('',self.manual_refresh,row)
         self.account.setIcon(symbol('user-identity'))
         self.reload.setIcon(symbol('view-refresh'))
         self.install = button('', lambda: QDesktopServices.openUrl(QUrl(INSTALL_URL)))
@@ -142,15 +186,79 @@ class Panel(QWidget):
                                  'autostart','vpn-tray-for-nordlayer.desktop')
         row = line()
         self.hide_button = button('',self.dismiss,row)
-        self.leave = button('',QApplication.quit,row)
+        self.leave = button('',self.leave_app,row)
         tray_type = Tray if is_plasma(bus) else DesktopTray
         self.tray = tray_type(bus,self.open_panel,self.toggle,self.tray_changed)
         self.daily = DailyCheck(self, self.settings, lambda text: self.tray.notify(text))
         self.retranslate(tr('Consultando NordLayer…'))
-        self.timer = QTimer(self)
-        self.timer.timeout.connect(self.refresh)
-        self.timer.start(5000)
         self.refresh(True)
+
+    def schedule(self):
+        if not self.job and not self.exiting and not self.debounce.isActive():
+            visible = self.isVisible() and not self.isMinimized()
+            self.timer.start(1000 * events.interval(self.key, visible))
+
+    def leave_app(self):
+        self.exiting = True
+        self.timer.stop()
+        self.debounce.stop()
+        self.hide()
+        self.animation.stop()
+        self.slow.stop()
+        if not self.job:
+            QApplication.exit(0)
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        self.schedule()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.WindowStateChange and hasattr(self, 'tray'):
+            if self.isMinimized():
+                self.schedule()
+            elif not self.job:
+                self.refresh()
+
+    def system_changed(self):
+        if self.exiting:
+            return
+        if not self.busy and not self.debounce.isActive():
+            self.render(tr('Comprobando la conexión…'))
+        self.timer.stop()
+        if not self.debounce.isActive():
+            self.debounce.start(600)
+
+    def recheck_state(self):
+        if self.job:
+            self.recheck = True
+        else:
+            self.refresh(activity=tr('Comprobando la conexión…'))
+
+    def slow_query(self):
+        if self.job and not self.busy:
+            self.render(tr('Comprobando la conexión…'))
+
+    def animate(self):
+        self.frame = (self.frame + 1) % 12
+        if self.started is None:
+            return
+        if self.tray.available or self.isVisible():
+            icon = self.tray.animate(self.frame)
+            self.logo.setPixmap(icon.pixmap(48,48))
+        seconds = int(time.monotonic() - self.started)
+        if seconds >= 6 and not self.signing_in:
+            text = tr('NordLayer está tardando más de lo habitual. Tiempo transcurrido') + f' · {seconds} s'
+            if self.elapsed.text() != text:
+                self.elapsed.setText(text)
+                self.elapsed.show()
+                self.fit_content()
+
+    def fit_content(self):
+        self.content.activate()
+        self.layout().activate()
+        height = self.content.totalHeightForWidth(self.width()) if self.content.hasHeightForWidth() else self.content.sizeHint().height()
+        self.resize(self.width(), min(height, max(160, self.screen().availableGeometry().height()-88)))
 
     def tray_changed(self, available):
         self.hide_button.setText(tr('Ocultar') if available else tr('Minimizar'))
@@ -167,6 +275,10 @@ class Panel(QWidget):
         self.dismiss()
 
     def open_panel(self):
+        if self.exiting:
+            return
+        if hasattr(self, 'tray') and not self.job and not self.isMinimized():
+            self.refresh()
         self.showNormal()
         self.raise_()
         self.activateWindow()
@@ -235,19 +347,29 @@ class Panel(QWidget):
         self.setUpdatesEnabled(False)
         try:
             self.render_state(activity)
-            self.layout().activate()
-            self.adjustSize()
+            self.fit_content()
         finally:
             self.setUpdatesEnabled(True)
 
     def render_state(self, activity):
         key = self.key
-        busy = bool(activity)
+        busy = self.busy or (bool(activity) and not self.job)
+        self.activity = activity
+        active = busy or key == 'pending'
+        self.progress.setVisible(active)
+        if active and not self.animation.isActive():
+            self.started = time.monotonic()
+            self.animation.start(125)
+        elif not active:
+            self.animation.stop()
+            self.started = None
+            self.elapsed.hide()
+            self.elapsed.clear()
         title = activity or tr(LABELS[key])
         summary = [self.details.get(k) for k in ('gateway','protocol')]
-        tip = ' · '.join(filter(None,[title]+summary)) if not busy else title
+        tip = ' · '.join(filter(None,[title]+summary)) if not activity else title
         indicator = 'unknown' if key in ('missing','blocked') else key
-        icon = self.tray.update('pending' if busy else indicator,tip)
+        icon = self.tray.update('pending' if activity else indicator,tip)
         self.tray_changed(self.tray.available)
         visible = self.details if key=='on' else {}
         if self.settings.value('privacy', False, type=bool):
@@ -271,15 +393,17 @@ class Panel(QWidget):
         self.install.setVisible(not usable)
         self.account.setEnabled(usable and not busy and key!='pending')
         self.reload.setEnabled(not busy)
-        signing_in = activity == tr('Iniciando sesión…')
+        signing_in = self.signing_in
         self.console.setVisible(usable and not logged and not busy and key!='pending')
         self.cancel.setVisible(signing_in)
-        self.leave.setEnabled(not busy)
+        self.leave.setEnabled(not self.busy)
         msg = {'missing':tr('Instala el cliente oficial de NordLayer y pulsa Actualizar.'),
                'blocked':tr('No se puede ejecutar /usr/bin/nordlayer. Revisa los permisos del cliente.'),
                'unknown':tr('Comprueba nordlayer status en la terminal. No se cambiará la VPN sin conocer su estado.'),
                'out':tr('Accede con tu cuenta de empresa.'),
                'pending':tr('Esperando a NordLayer…')}.get(key,'')
+        if key == 'unknown' and self.details.get('problem'):
+            msg = self.details['problem']
         if key=='off' and not self.servers.currentData():
             if not self.servers.count():
                 msg = tr('No se han podido leer los servidores.')
@@ -319,28 +443,58 @@ class Panel(QWidget):
             return
         self.settings.setValue('server', key)
         self.settings.sync()
-        self.render()
+        self.render(self.activity)
 
     def work(self,func,done,activity='', *, keep_busy=False):
-        if self.job:
+        if self.exiting:
             return
+        if self.job:
+            # One foreground action may follow a background poll. Never run two
+            # CLI commands at once or replay a second click.
+            if activity and not self.busy:
+                self.queued = (func, done, activity)
+                self.busy = True
+                self.render(activity)
+            return
+        self.timer.stop()
+        self.debounce.stop()
         job = self.job = Worker(func)
         self.busy = bool(activity) or keep_busy
         if activity:
             self.render(activity)
+        elif not keep_busy:
+            self.slow.start(3000)
+
         def finish():
+            self.slow.stop()
             self.job = None
             self.busy = False
             job.deleteLater()
+            if self.exiting:
+                QApplication.exit(0)
+                return
+            if self.queued:
+                command, self.queued = self.queued, None
+                self.work(*command)
+                return
+            if self.recheck and done == self.receive:
+                self.recheck = False
+                self.refresh(True, tr('Comprobando la conexión…'))
+                return
             done(job.result)
+            self.schedule()
         job.prompt.connect(self.prompt)
         job.finished.connect(finish)
         job.start()
 
-    def refresh(self, force=False):
+    def manual_refresh(self):
+        self.refresh(True, tr('Actualizando servidores…') if self.key in ('on','off')
+                     else tr('Consultando NordLayer…'))
+
+    def refresh(self, force=False, activity=''):
         self.tray.check()
         load = force or not self.ready
-        self.work(lambda _:inspect(load),self.receive)
+        self.work(lambda _:inspect(load),self.receive,activity)
 
     def receive(self,result):
         key, rows, details = result or ('unknown',None,{})
@@ -363,7 +517,13 @@ class Panel(QWidget):
 
     def complete(self,error):
         # Refresh before displaying the final state, avoiding a stale intermediate frame.
-        self.work(lambda _:inspect(True),self.receive,keep_busy=True)
+        if self.signing_in:
+            self.ready = False
+        self.signing_in = False
+        self.recheck = False
+        self.debounce.stop()
+        load = not self.ready
+        self.work(lambda _:inspect(load),self.receive,keep_busy=True)
         if error or error is None:
             self.open_panel()
             QMessageBox.warning(self,tr('Bandeja VPN para NordLayer'),error or tr('No se pudo completar la operación.'))
@@ -390,10 +550,12 @@ class Panel(QWidget):
 
     def request(self,action):
         preferred = self.servers.currentData()
-        if self.job:
-            self.tray.notify(tr('Consulta en curso. Vuelve a intentarlo en unos segundos.'))
-            return
-        self.work(lambda _:change(action,preferred),self.complete,tr('Actualizando conexión…'))
+        if action == 'connect':
+            name = self.gateways.get(preferred, ('', ''))[0]
+            text = tr('Conectando con {server}…').format(server=name)
+        else:
+            text = tr('Desconectando la VPN…')
+        self.work(lambda _:change(action,preferred),self.complete,text)
 
     def terminal(self):
         command = backend.terminal_command()
@@ -401,7 +563,7 @@ class Panel(QWidget):
             QMessageBox.warning(self,tr('Bandeja VPN para NordLayer'),tr('Ejecuta nordlayer login en tu terminal.'))
 
     def account_click(self):
-        if self.job:
+        if self.busy:
             return
         if self.key in ('on','off'):
             confirm = QMessageBox(QMessageBox.Icon.Question, tr('¿Cerrar sesión?'),
@@ -413,18 +575,30 @@ class Panel(QWidget):
             accepted = confirm.clickedButton() == logout
             confirm.deleteLater()
             if accepted:
-                self.work(lambda _:tr('No se pudo cerrar la sesión.') if backend.run('logout')[0] else '',
-                          self.complete,tr('Cerrando sesión…'))
+                def logout(_):
+                    if inspect()[0] not in ('on', 'off'):
+                        return tr('El estado ha cambiado o no está disponible. Revisa la conexión.')
+                    return tr('No se pudo cerrar la sesión.') if backend.run('logout')[0] else ''
+                self.work(logout, self.complete, tr('Cerrando sesión…'))
             return
         org,ok = ask(self,tr('Identificador de la organización'))
         if ok and org.strip():
             def authenticate(worker):
+                if inspect()[0] not in ('out', 'unknown'):
+                    return tr('El estado ha cambiado o no está disponible. Revisa la conexión.')
+                if worker.stop.is_set():
+                    return ''
                 success = backend.login(org.strip(),worker.ask,worker.stop)
                 return '' if success or worker.stop.is_set() else tr('No se completó el acceso. Prueba el inicio de sesión en la terminal.')
+            self.signing_in = True
             self.work(authenticate,self.complete,tr('Iniciando sesión…'))
 
     def cancel_login(self):
-        if self.job:
+        if self.queued and self.signing_in:
+            self.queued = None
+            self.busy = self.signing_in = False
+            self.render()
+        elif self.job and self.signing_in:
             self.job.stop.set()
 
     def prompt(self, kind, choices, url):
@@ -442,6 +616,7 @@ class Panel(QWidget):
             value,ok = ask(self,tr(title),items=items,index=index)
             value = value.split(' ')[0]
         elif kind==4:
+            self.render(tr('Esperando autenticación en el navegador…'))
             ok = open_sso(url)
             value = ''
         else:
@@ -464,6 +639,7 @@ if __name__=='__main__':
         bus.get_object(APP,'/StatusNotifierItem').Activate(0,0,dbus_interface=SNI)
         sys.exit(0)
     panel = Panel(bus)
+    panel.events = events.SystemEvents(panel, panel.system_changed)
     if '--hidden' not in sys.argv or (not panel.tray.plasma and not panel.tray.available):
         panel.open_panel()
     sys.exit(app.exec())

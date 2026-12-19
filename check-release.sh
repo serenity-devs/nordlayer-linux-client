@@ -10,9 +10,10 @@ dpkg-deb -x "$deb" "$tree"
 test "$(dpkg-deb -f "$deb" Version)" = "$version"
 test "$(cat "$tree/usr/lib/vpn-tray-for-nordlayer/VERSION")" = "$version"
 desktop-file-validate "$tree/usr/share/applications/vpn-tray-for-nordlayer.desktop"
+cmp release-key.gpg "$tree/usr/share/doc/vpn-tray-for-nordlayer/release-key.gpg"
 cmp LICENSE "$tree/usr/share/doc/vpn-tray-for-nordlayer/LICENSE"
 cmp LICENSES/CC0-1.0.txt "$tree/usr/share/doc/vpn-tray-for-nordlayer/LICENSES/CC0-1.0.txt"
-for file in main.py backend.py tray.py widgets.py installer.py releases.py release-key.gpg release-key.txt updates.py i18n.py; do
+for file in main.py events.py backend.py tray.py widgets.py installer.py releases.py release-key.gpg release-key.txt updates.py i18n.py; do
     cmp "$file" "$tree/usr/lib/vpn-tray-for-nordlayer/$file"
 done
 appstreamcli validate-tree --no-net --strict "$tree"

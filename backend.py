@@ -41,7 +41,9 @@ def run(*args):
 
 def state(code, output):
     s = output.lower()
-    if re.search(r'not logged in|logged out|not authenticated|please log in|please login|(?:logged in|login(?: status)?)\s*:\s*(?:false|no)\b', s):
+    if re.search(r'^\s*(?:(?:login(?: status)?|logged in|error)\s*:\s*)?'
+                 r'(?:not logged in|logged out|not authenticated|please log ?in)\b'
+                 r'|^\s*(?:logged in|login(?: status)?)\s*:\s*(?:false|no)\b', s, re.M):
         return 'out'
     if code:
         return 'unknown'
@@ -88,7 +90,9 @@ def gateways(output):
             continue
         name, key = (part.strip() for part in parts)
         key = key.translate(dict.fromkeys(map(ord, '\u200b\u200c\u200d\u2060\ufeff')))
-        if name and key.lower() != 'id' and re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_.-]*', key):
+        if name.casefold() in ('name/country', 'name', 'country') and key.casefold() == 'id':
+            continue
+        if name and re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_.-]*', key):
             rows[key] = (name, section)
     return rows
 

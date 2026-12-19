@@ -161,6 +161,13 @@ with tempfile.TemporaryDirectory() as tmp, patch('updates.VERSION', '0.9.0'), \
     daily.check()
     assert daily.fetch.reply is None and not u.daily.isChecked()
     settings.setValue('dailyUpdates', True)
+    daily.check()
+    daily.fetch.reply.data = b"{"
+    daily.fetch.reply.finished.emit()
+    assert not settings.contains("lastCheck") and settings.contains("lastAttempt")
+    daily.check()
+    assert daily.fetch.reply is None
+    settings.setValue("lastAttempt", 0)
     for count in (1, 2):
         settings.setValue('lastCheck', 0)
         daily.check()

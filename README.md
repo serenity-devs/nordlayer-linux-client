@@ -1,12 +1,21 @@
 # Bandeja VPN para NordLayer
 
-**Beta 0.6.2** · [English](docs/README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidencias](https://github.com/serenity-devs/nordlayer-linux-client/issues)
+**0.9.0 RC1** · [English](docs/README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidencias](https://github.com/serenity-devs/nordlayer-linux-client/issues)
 
 Consulta de un vistazo si estás conectado, elige entre servidores privados y compartidos y controla la VPN desde la bandeja del sistema.
 
-Interfaz gráfica independiente y no oficial para el cliente NordLayer. La versión 0.3.0 se probó en KDE Plasma 6 sobre Ubuntu 26.04. La integración con otros escritorios utiliza Qt 6 y se ha comprobado con bandejas simuladas. El acceso a la VPN requiere una cuenta de NordLayer.
+Interfaz gráfica independiente y no oficial para el cliente NordLayer. El escritorio de referencia es KDE Plasma 6 sobre Ubuntu. La integración con otros escritorios utiliza Qt 6 y se ha comprobado con bandejas simuladas. El acceso a la VPN requiere una cuenta de NordLayer.
 
 ![Panel de conexión con datos de ejemplo](docs/screenshots/connected-es.png)
+
+## Descargas en GitHub
+
+| Sistema | Paquete en la sección **Assets** |
+|---|---|
+| Ubuntu o Debian | [Descargar DEB](https://github.com/serenity-devs/nordlayer-linux-client/releases) · termina en `_all.deb` |
+| Fedora u openSUSE Tumbleweed | [Descargar RPM](https://github.com/serenity-devs/nordlayer-linux-client/releases) · termina en `.noarch.rpm` |
+
+Comprueba la [firma del instalador](docs/FIRMAS.md) antes de instalar. Usa el nombre del archivo que hayas descargado en los ejemplos.
 
 ## Instalación
 
@@ -28,26 +37,19 @@ A partir de la 0.6.0, descarga el RPM desde la publicación del proyecto. En su 
 
 **Fedora**
 
-    sudo dnf install ./vpn-tray-for-nordlayer-0.6.2-1.noarch.rpm
+    sudo dnf install ./vpn-tray-for-nordlayer-0.9.0-1.noarch.rpm
 
 **openSUSE Tumbleweed**
 
-    sudo zypper install ./vpn-tray-for-nordlayer-0.6.2-1.noarch.rpm
+    sudo zypper install ./vpn-tray-for-nordlayer-0.9.0-1.noarch.rpm
 
 Comprueba la firma de las sumas antes de instalar el RPM. Para quitar la interfaz usa `sudo dnf remove vpn-tray-for-nordlayer` o `sudo zypper remove vpn-tray-for-nordlayer`.
 
 ### Ubuntu y Debian
 
-Para generar el instalador en Ubuntu o Debian con las dependencias disponibles, ejecuta desde una terminal de usuario
+Abre una terminal en la carpeta de descarga y ejecuta
 
-    git clone https://github.com/serenity-devs/nordlayer-linux-client.git
-    cd nordlayer-linux-client
-    ./build.sh
-    sudo apt install ./dist/vpn-tray-for-nordlayer_0.6.2_all.deb
-
-Si ya tienes el paquete, abre una terminal en su carpeta y ejecuta
-
-    sudo apt install ./vpn-tray-for-nordlayer_0.6.2_all.deb
+    sudo apt install ./vpn-tray-for-nordlayer_0.9.0_all.deb
 
 El paquete puede instalarse sin Plasma, Konsole ni el cliente de NordLayer. Si falta `/usr/bin/nordlayer`, el panel enlaza con la [guía del fabricante](https://help.nordlayer.com/docs/installing-on-linux). Sigue las instrucciones del fabricante para instalar el cliente y pulsa **Actualizar**. La aplicación no instala el cliente oficial ni añade repositorios. Se recomienda el cliente 3.5 o superior. Las respuestas de referencia son de la versión 3.6.1.
 
@@ -80,11 +82,21 @@ PackageKit solicita la autorización del escritorio cuando corresponde. La inter
 
 ![Preferencias de la aplicación](docs/screenshots/preferences-es.png)
 
+## Actividad y estado
+
+El escudo ámbar y la barra animada indican que la aplicación está trabajando. Si la operación tarda más de seis segundos, verás el tiempo transcurrido. Algunos escritorios solo muestran el icono estático.
+
+![Conexión en curso con datos de ejemplo](docs/screenshots/activity-es.png)
+
+Con el panel oculto, la aplicación comprueba la conexión cada 15 segundos si está activa y cada 30 si está desconectada. Con el panel abierto lo hace cada 8 segundos. En transición vuelve a consultar a los 2 segundos. Sin sesión espera 30 segundos y si falta el cliente, 2 minutos. Una operación en curso puede alargar estos plazos.
+
+Al abrir el panel se solicita una comprobación. Cuando están disponibles, NetworkManager y systemd-logind permiten adelantarla al cambiar de red o reanudar el equipo. El estado siempre procede del cliente de NordLayer.
+
 ## Uso
 
 Pulsa **Ayuda** o **F1** para consultar los controles y los estados de la bandeja. Con la VPN conectada, el panel muestra la cuenta, la organización, la red, el servidor, su dirección y el protocolo. Los datos se actualizan con el estado de NordLayer. En la bandeja solo se resumen el estado, el servidor y el protocolo.
 
-- El escudo con marca verde indica VPN conectada, la cruz roja indica desconexión, el reloj ámbar indica actividad, la exclamación gris indica sesión cerrada y la naranja indica estado desconocido. La app consulta el cliente cada cinco segundos y vuelve a comprobarlo antes de cambiar la VPN.
+- El escudo con marca verde indica VPN conectada, la cruz roja indica desconexión, el reloj ámbar indica actividad, la exclamación gris indica sesión cerrada y la naranja indica estado desconocido. La aplicación vuelve a comprobar el estado antes de cambiar la VPN.
 - **Iniciar sesión** solicita la organización y sigue las preguntas del cliente en inglés. Si NordLayer ofrece añadir SMS después del segundo factor, la opción inicial es «Omitir por ahora». Confirma la opción deseada. Si el asistente no reconoce una pregunta, cancela y usa **Iniciar sesión en la terminal**. Un inicio por navegador puede requerir volver al cliente oficial. No inicies dos autenticaciones al mismo tiempo.
 - Elige un servidor en **Privados** o **Compartidos**, incluso si solo hay uno. Sin una elección previa, el clic derecho abre el selector si la VPN está desconectada. La última elección se recuerda para tu usuario de Linux, incluso al reiniciar. Puedes cambiarla en cualquier momento sin interrumpir la VPN activa. Si el servidor desaparece, tendrás que elegir otro. Se guarda el identificador elegido en la configuración local de Qt. Pulsa **Actualizar** para volver a leer la lista. El selector es el destino de la próxima conexión y puede diferir del servidor activo.
 - Cuando hay bandeja, cerrar la ventana oculta el panel. **Salir de la app** conserva el estado de la VPN. **Cerrar sesión** solicita el cierre de sesión en NordLayer y podría cortar la conexión. El arranque opcional lanza solo la interfaz, sin cambiar las preferencias de NordLayer.
@@ -96,23 +108,17 @@ Para verificar la sesión usa `nordlayer status`. Si hace falta, inicia sesión 
 
 Para desinstalar, desmarca el inicio automático, sal de la aplicación y ejecuta `sudo apt remove vpn-tray-for-nordlayer`. Las preferencias personales quedan en `~/.config/Local/VPNTrayForNordLayer.conf` con la configuración estándar de Qt.
 
-## Desarrollo
+## Preguntas frecuentes
 
-Para trabajar desde el código fuente, instala las dependencias en una versión de Ubuntu o Debian que incluya Python 3.10 o posterior y los siguientes paquetes
+**¿Dónde está el icono?** Busca el escudo entre los iconos ocultos. Si tu escritorio no tiene bandeja, abre la aplicación de nuevo desde el menú para recuperar el panel.
 
-    sudo apt install python3-pyqt6 python3-dbus python3-dbus.mainloop.pyqt6 python3-pexpect qt6-svg-plugins qt6-qpa-plugins dbus-daemon appstream desktop-file-utils rpm rpm2cpio cpio gpgv gnupg
+**¿Por qué sigue el escudo ámbar?** El cliente aún no ha confirmado el resultado. Comprueba la red y ejecuta `nordlayer status` si la espera se prolonga. No des por activa la VPN hasta ver el estado conectado.
 
-En sistemas anteriores que no incluyan `qt6-svg-plugins` por separado, instala `libqt6svg6` en su lugar.
+**¿No aparece la RC1?** Activa «Incluir versiones beta». Si la actualización está bloqueada, comprueba los archivos de la publicación y la [firma](docs/FIRMAS.md). Si falta PackageKit, puedes instalar el archivo verificado con el gestor de tu distribución.
 
-Ejecuta `./test.sh` para probar con un bus privado, pantalla virtual y cliente simulado. Ejecuta `./build.sh` para regenerar el .deb o `./build-rpm.sh` para el RPM en la carpeta `dist/` del proyecto. No hay scripts de instalación que inicien servicios o modifiquen NordLayer.
+## Proyecto
 
-## Versiones
-
-[GitHub Actions](https://github.com/serenity-devs/nordlayer-linux-client/actions/workflows/release.yml) ejecuta las pruebas y genera los dos paquetes en cambios de código. Los cambios exclusivamente en Markdown se omiten. Las 14 pruebas de instalación se ejecutan al subir una etiqueta, iniciar el flujo a mano o incluir `[full-ci]` en el mensaje del commit que se sube a main. Para generar archivos locales desde el último commit ejecuta `./prepare-release.sh`. Los resultados se guardan en `dist/release/`.
-
-1. Actualiza `VERSION` con el número X.Y.Z, los ejemplos de ambos README y la primera entrada de versiones del XML de AppStream. Usa `type="development"` para una beta o `type="stable"` para una versión estable.
-2. Guarda las notas en español e inglés en `docs/releases/X.Y.Z.md`. Sube el cambio a `main` y revisa las pruebas. Para preparar una entrega, crea y sube una etiqueta `vX.Y.Z` sobre el commit comprobado. La etiqueta será pública. El flujo rechaza etiquetas que no coincidan con `VERSION`.
-3. Revisa el borrador en GitHub Releases. Comprueba las notas, el indicador de versión preliminar y los cuatro adjuntos. Con ambos instaladores, las fuentes y `SHA256SUMS` en la misma carpeta, ejecuta `sha256sum -c SHA256SUMS`. Sigue la [guía de firma](docs/FIRMAS.md) para añadir el quinto archivo, `SHA256SUMS.asc`, y comprueba la firma antes de publicar manualmente.
+[Desarrollo, pruebas y publicación](docs/DESARROLLO.md) · [Privacidad](docs/PRIVACIDAD.md) · [Firma digital](docs/FIRMAS.md)
 
 ## Licencias
 

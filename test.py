@@ -125,6 +125,16 @@ def invoke(name,*args,interface=SNI):
     return result[0]
 props=invoke('GetAll',SNI,interface=PROPS)[0]
 assert props['IconPixmap'][0][0]>0
+saved_availability = panel.tray.available
+panel.tray.available = True
+panel.render(main.tr('Desconectando la VPN…'))
+panel.animate()
+first = panel.tray.props['IconPixmap']
+panel.animate()
+assert first != panel.tray.props['IconPixmap']
+panel.tray.available = saved_availability
+panel.render()
+assert not panel.animation.isActive()
 invoke('ContextMenu',0,0)
 assert panel.isVisible() and box.view().isVisible() and not online
 box.hidePopup()

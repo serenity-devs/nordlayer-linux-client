@@ -18,6 +18,10 @@ class PreviewTray:
     def __init__(self, *args):
         pass
 
+    def animate(self, frame):
+        from tray import working_icon
+        return working_icon(frame)
+
     def update(self, key, title):
         return QIcon(str(Path(__file__).parent / (key + '.svg')))
 
@@ -39,6 +43,7 @@ if __name__ == '__main__':
                 patch.object(main.Panel, 'refresh'):
             panel = main.Panel(None)
             panel.timer.stop()
+            panel.settings.setValue('notifications', False)
             panel.settings.setValue('server', 'example')
             panel.show()
             for lang in ('es', 'en'):
@@ -54,3 +59,8 @@ if __name__ == '__main__':
                 dialog.show()
                 save(dialog, f'preferences-{lang}.png')
                 dialog.close()
+                panel.receive(('off', None, {}))
+                panel.render(main.tr('Conectando con {server}…').format(server=office))
+                panel.animate()
+                save(panel, f'activity-{lang}.png')
+                panel.render()

@@ -28,6 +28,16 @@ def tr(text):
 
 
 EN = {
+    'Conectando con {server}…': 'Connecting to {server}…',
+    'Desconectando la VPN…': 'Disconnecting the VPN…',
+    'Comprobando la conexión…': 'Checking the connection…',
+    'Actualizando servidores…': 'Refreshing gateways…',
+    'Esperando autenticación en el navegador…': 'Waiting for browser authentication…',
+    'NordLayer está tardando más de lo habitual. Tiempo transcurrido': 'NordLayer is taking longer than usual. Elapsed time',
+    'NordLayer ha tardado demasiado en responder. Comprueba el estado antes de repetir la operación.': 'NordLayer timed out. Check the status before trying again.',
+    'La sesión ha terminado. Vuelve a iniciar sesión.': 'Your session has ended. Sign in again.',
+    'El servicio de NordLayer no responde. Comprueba que esté en ejecución.': 'The NordLayer service is not responding. Check that it is running.',
+    'No hay conexión de red. Comprueba tu acceso a Internet.': 'Network unavailable. Check your internet connection.',
     'Bandeja VPN para NordLayer': 'VPN Tray for NordLayer',
     'Interfaz independiente y no oficial': 'Independent, unofficial interface',
     'Falta NordLayer': 'NordLayer not installed',

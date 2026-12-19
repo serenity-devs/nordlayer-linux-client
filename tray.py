@@ -1,7 +1,8 @@
 import os
+from functools import lru_cache
 import dbus
 import dbus.service
-from PyQt6.QtGui import QIcon, QImage
+from PyQt6.QtGui import QIcon, QImage, QPainter, QColor, QPen
 from PyQt6.QtWidgets import QMenu, QSystemTrayIcon
 from i18n import tr
 
@@ -16,7 +17,33 @@ def is_plasma(bus):
     return 'KDE' in desktops or bus.name_has_owner('org.kde.plasmashell')
 
 
+@lru_cache(maxsize=12)
+def working_icon(frame):
+    # Rotate an arc inside the shield. The shield remains legible at 22 pixels.
+    pix = QIcon(f'{ROOT}/pending.svg').pixmap(64, 64)
+    pix.setDevicePixelRatio(1)
+    painter = QPainter(pix)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(QPen(QColor('#ffbe55'), 2))
+    painter.setBrush(QColor('#ffbe55'))
+    painter.drawEllipse(15, 13, 34, 34)
+    painter.setPen(QPen(QColor('#142334'), 5))
+    painter.drawArc(19, 17, 26, 26, (90 - frame * 30) * 16, 255 * 16)
+    painter.end()
+    return QIcon(pix)
+
+
 class Notifier(dbus.service.Object):
+    def animate(self, frame):
+        icon = working_icon(frame)
+        if self.available:
+            if self.plasma:
+                self.props['IconPixmap'] = self.pixels(icon)
+                self.NewIcon()
+            else:
+                self.icon.setIcon(icon)
+        return icon
+
     def notify(self, message):
         try:
             owner = self.bus.get_name_owner('org.freedesktop.Notifications')
@@ -70,8 +97,8 @@ class Tray(Notifier):
     def check(self):
         pass  # The D-Bus watcher reports changes.
 
-    def update(self, key, title):
-        icon = QIcon(f'{ROOT}/{key}.svg')
+    @staticmethod
+    def pixels(icon):
         pixels = dbus.Array([], signature='(iiay)')
         for n in (22,32,48,64):
             img = icon.pixmap(n,n).toImage().convertToFormat(QImage.Format.Format_RGBA8888)
@@ -80,6 +107,11 @@ class Tray(Notifier):
             for j in range(4):
                 argb[j::4] = data[(j+3)%4::4]
             pixels.append((img.width(), img.height(), dbus.ByteArray(bytes(argb))))
+        return pixels
+
+    def update(self, key, title):
+        icon = QIcon(f'{ROOT}/{key}.svg')
+        pixels = self.pixels(icon)
         self.props.update(Title=tr('Bandeja VPN para NordLayer'), IconPixmap=pixels, ToolTip=dbus.Struct(('',pixels,tr('Bandeja VPN para NordLayer'),title),
                           signature='sa(iiay)ss'))
         self.NewIcon()
