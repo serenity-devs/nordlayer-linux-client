@@ -66,6 +66,14 @@ Para trabajar desde el código fuente, instala las dependencias en una versión 
 
 Ejecuta `./test.sh` para probar con un bus privado, pantalla virtual y cliente simulado. Ejecuta `./build.sh` para regenerar el .deb en la carpeta `dist/` del proyecto. No hay scripts de instalación que inicien servicios o modifiquen NordLayer.
 
+## Versiones
+
+[GitHub Actions](https://github.com/serenity-devs/nordlayer-linux-client/actions/workflows/release.yml) ejecuta las pruebas y valida el paquete en cada propuesta de cambio a `main`. Al subir cambios a `main` o ejecutar el flujo a mano, también guarda los archivos durante 14 días. Para repetir el proceso en local, ejecuta `./prepare-release.sh`. Utiliza el último commit, sin incluir cambios sin confirmar. Los resultados quedan en `dist/release/`.
+
+1. Actualiza `VERSION` con el número X.Y.Z, los ejemplos de ambos README y la primera entrada de versiones del XML de AppStream. Usa `type="development"` para una beta o `type="stable"` para una versión estable.
+2. Sube el cambio a `main` y revisa las pruebas. Para preparar una entrega, crea y sube una etiqueta `vX.Y.Z` sobre el commit comprobado. La etiqueta será pública. El flujo rechaza etiquetas que no coincidan con `VERSION`.
+3. Revisa el borrador en GitHub Releases. Comprueba las notas, el indicador de versión preliminar y los tres adjuntos. Con el instalador, las fuentes y `SHA256SUMS` en la misma carpeta, ejecuta `sha256sum -c SHA256SUMS`. Publica manualmente cuando esté listo.
+
 ## Licencias
 
 El código, los iconos propios, las capturas y la documentación del proyecto se distribuyen bajo [GNU GPL versión 3](LICENSE) (GPL-3.0-only). Solo el XML de AppStream se dedica al dominio público mediante [CC0 1.0](LICENSES/CC0-1.0.txt). El cliente oficial se instala por separado. Este proyecto independiente no está afiliado a NordLayer ni cuenta con su aval.

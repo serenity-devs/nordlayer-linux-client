@@ -31,7 +31,7 @@ Architecture: all
 Section: net
 Homepage: https://github.com/serenity-devs/nordlayer-linux-client
 Priority: optional
-Maintainer: VPN Tray for NordLayer local <local@localhost.invalid>
+Maintainer: jaimeze <vpn-tray-for-nordlayer.reflector322@silomails.com>
 Depends: python3 (>= 3.10), python3-pyqt6, python3-dbus, python3-dbus.mainloop.pyqt6, python3-pexpect, libqt6svg6
 Recommends: qt6-wayland
 Suggests: nordlayer (>= 3.5), x-terminal-emulator
