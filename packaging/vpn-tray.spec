@@ -10,6 +10,7 @@ Requires: (python3-pyqt6-base or python3-PyQt6)
 Requires: (python3-dbus or python3-dbus-python)
 Requires: python3-pexpect
 Requires: (qt6-qtsvg or libQt6Svg6)
+Recommends: PackageKit
 
 %description
 Control the separately installed NordLayer CLI from your desktop tray.

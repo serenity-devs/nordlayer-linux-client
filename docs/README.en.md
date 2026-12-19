@@ -1,6 +1,6 @@
 # VPN Tray for NordLayer
 
-**0.6.0 beta** · [Español](../README.md) · [Report an issue](https://github.com/serenity-devs/nordlayer-linux-client/issues)
+**0.6.1 beta** · [Español](../README.md) · [Report an issue](https://github.com/serenity-devs/nordlayer-linux-client/issues)
 
 An independent, unofficial Linux desktop interface for the NordLayer command-line client. A NordLayer account and the [official Linux client](https://help.nordlayer.com/docs/installing-on-linux) are required to connect. The VPN software is installed separately.
 
@@ -12,11 +12,11 @@ Choose the package for your distribution from [Releases](https://github.com/sere
 
 **Fedora**
 
-    sudo dnf install ./vpn-tray-for-nordlayer-0.6.0-1.noarch.rpm
+    sudo dnf install ./vpn-tray-for-nordlayer-0.6.1-1.noarch.rpm
 
 **openSUSE Tumbleweed**
 
-    sudo zypper install ./vpn-tray-for-nordlayer-0.6.0-1.noarch.rpm
+    sudo zypper install ./vpn-tray-for-nordlayer-0.6.1-1.noarch.rpm
 
 Check downloads against SHA256SUMS. Remove the app with `sudo dnf remove vpn-tray-for-nordlayer` or `sudo zypper remove vpn-tray-for-nordlayer`.
 
@@ -29,9 +29,9 @@ To build the package on Ubuntu or Debian with the required packages available, r
     git clone https://github.com/serenity-devs/nordlayer-linux-client.git
     cd nordlayer-linux-client
     ./build.sh
-    sudo apt install ./dist/vpn-tray-for-nordlayer_0.6.0_all.deb
+    sudo apt install ./dist/vpn-tray-for-nordlayer_0.6.1_all.deb
 
-If you already have the package, from the directory containing it run `sudo apt install ./vpn-tray-for-nordlayer_0.6.0_all.deb`. Launch VPN Tray for NordLayer from your desktop menu as a regular user. If the official client is missing, follow the installation guide and click **Refresh**.
+If you already have the package, from the directory containing it run `sudo apt install ./vpn-tray-for-nordlayer_0.6.1_all.deb`. Launch VPN Tray for NordLayer from your desktop menu as a regular user. If the official client is missing, follow the installation guide and click **Refresh**.
 
 Sign in, complete your organization's authentication steps and select a private or shared gateway. The app remembers your choice. Selecting a different gateway takes effect on your next connection.
 
@@ -43,7 +43,11 @@ The command is `vpn-tray-for-nordlayer`. When replacing the legacy `nordlayer-tr
 - Other desktops use a Qt tray menu when available. Without a tray, closing the window minimizes it. Click **Quit app** to exit. Exiting the app leaves the VPN unchanged.
 - Press **F1** for help. **Preferences** controls language, autostart, notifications and privacy.
 
-In **Preferences**, click **Check for updates** to compare the installed app with the latest 100 releases on GitHub. Stable releases are checked by default. Select **Include beta releases** before checking and click **Save** to remember it. **View release on GitHub** opens the release in your browser. Download the .deb or .rpm and follow the installation instructions. Checks are manual. GitHub receives the request and your outgoing IP address, without your VPN account or connection details.
+In **Preferences**, click **Check for updates** to check the latest 100 releases. Stable releases are checked by default. You can include beta releases and opt into daily checks while the app is running. Click **Save** to keep your choices. Daily checks only notify you. GitHub receives the request and your outgoing IP address, without your VPN account details.
+
+Starting with 0.6.1, **Update now** asks for confirmation, downloads the matching DEB or RPM and checks its size, GitHub SHA-256 digest and package metadata. Both the digest and package come from GitHub. The packages are unsigned. PackageKit handles desktop authorization. The app saves your preferences and restarts after successful installation without requesting a VPN disconnect.
+
+If PackageKit is unavailable, local policy blocks unsigned packages, or you run from source, choose **View release on GitHub** and install manually. Earlier versions require a manual upgrade to get this feature.
 
 ![Preferences](screenshots/preferences-en.png)
 

@@ -30,7 +30,7 @@ class Reply(QObject):
                 else QNetworkReply.NetworkError.NoError)
 
     def setReadBufferSize(self, size):
-        assert size == updates.LIMIT + 1
+        assert 1 < size <= 16 * 1024 * 1024 + 1
 
     def bytesAvailable(self):
         return len(self.data)
@@ -56,14 +56,14 @@ with tempfile.TemporaryDirectory() as tmp, patch('updates.VERSION', '0.9.0'), \
 
     def respond(data, status=200):
         u.check.click()
-        reply = u.reply
+        reply = u.fetch.reply
         assert not u.check.isEnabled() and not u.beta.isEnabled()
         u.check.click()
-        assert u.reply is reply
+        assert u.fetch.reply is reply
         reply.data = data if isinstance(data, bytes) else json.dumps(data).encode()
         reply.status = status
         reply.finished.emit()
-        assert u.check.isEnabled() and not u.timeout.isActive()
+        assert u.check.isEnabled() and not u.fetch.timeout.isActive()
         return u.message.text()
 
     assert 'estables' in respond([])
@@ -85,16 +85,82 @@ with tempfile.TemporaryDirectory() as tmp, patch('updates.VERSION', '0.9.0'), \
     for data, code in [(b'{', 200), ({}, 200), ([], 302), ([], 500)]:
         assert 'No se pudo' in respond(data, code)
     assert 'limitado' in respond([], 429)
+    # A release alone cannot trigger an installation.
+    import hashlib
+    import installer
+    from pathlib import Path
+    from PyQt6.QtWidgets import QMessageBox
+    from PyQt6.QtCore import QUrl
+    payload = b'package'
+    digest = 'sha256:' + hashlib.sha256(payload).hexdigest()
+    filename = 'vpn-tray-for-nordlayer_0.10.0_all.deb'
+    rpm = 'vpn-tray-for-nordlayer-0.10.0-1.noarch.rpm'
+    entry = dict(release('v0.10.0'), assets=[dict(name=n, digest=digest, size=len(payload))
+                                               for n in (filename, rpm)])
+    for system, expected in [('fedora', rpm), ('opensuse-tumbleweed', rpm),
+                             ('debian', filename), ('ubuntu', filename)]:
+        with patch('installer.platform.freedesktop_os_release', return_value={'ID':system}):
+            assert installer.asset_for(entry, 'v0.10.0')[0] == expected
+    with patch('installer.package_format', return_value='deb'), \
+            patch('updates.ROOT', Path(updates.__file__).resolve().parent), \
+            patch('updates.QMessageBox.question') as confirm, patch('installer.dbus.SystemBus') as bus:
+        for bad in [[], [dict(entry['assets'][0], digest=None)], entry['assets'] * 2,
+                    [dict(entry['assets'][0], size=installer.MAX_PACKAGE + 1)]]:
+            respond([dict(entry, assets=bad)])
+            assert u.update_button.isHidden()
+        respond([entry])
+        assert u.update_button.isVisible()
+        confirm.return_value = QMessageBox.StandardButton.No
+        u.update_button.click()
+        assert u.fetch.reply is None
+        confirm.return_value = QMessageBox.StandardButton.Yes
+        u.update_button.click()
+        assert get.call_args.args[0].url().toString() == f'https://github.com/{updates.REPO}/releases/download/v0.10.0/{filename}'
+        reply = u.fetch.reply
+        reply.attribute = lambda key: (302 if key == QNetworkRequest.Attribute.HttpStatusCodeAttribute
+                                       else QUrl('https://release-assets.githubusercontent.com.invalid/fake'))
+        reply.finished.emit()
+        assert u.fetch.reply is None and not u.installing
+        u.update_button.click()
+        u.fetch.reply.data = b'changed'
+        u.fetch.reply.finished.emit()
+        assert 'verificación fallida' in u.message.text()
+        with patch('installer.valid_package', return_value=False):
+            u.update_button.click()
+            u.fetch.reply.data = payload
+            u.fetch.reply.finished.emit()
+        bus.assert_not_called()
+        with patch('installer.valid_package', return_value=True):
+            bus.side_effect = installer.dbus.DBusException('unavailable')
+            u.update_button.click()
+            u.fetch.reply.data = payload
+            u.fetch.reply.finished.emit()
+            assert 'PackageKit' in u.message.text() and not u.installing and dialog.isEnabled()
+            assert not Path(u.installer.path).exists()
+    notices = []
+    daily = updates.DailyCheck(dialog, settings, notices.append)
+    daily.check()
+    assert daily.fetch.reply is None and not u.daily.isChecked()
+    settings.setValue('dailyUpdates', True)
+    for count in (1, 2):
+        settings.setValue('lastCheck', 0)
+        daily.check()
+        daily.fetch.reply.data = json.dumps([entry]).encode()
+        daily.fetch.reply.finished.emit()
+        daily.check()
+        assert daily.fetch.reply is None and len(notices) == 1
+    assert 'v0.10.0' in notices[0]
+    settings.setValue('dailyUpdates', False)
     u.check.click()
-    u.timeout.timeout.emit()
-    assert u.reply is None and 'No se pudo' in u.message.text()
+    u.fetch.timeout.timeout.emit()
+    assert u.fetch.reply is None and 'No se pudo' in u.message.text()
     u.check.click()
-    u.reply.data = b'x' * (updates.LIMIT + 1)
-    u.reply.readyRead.emit()
-    assert u.reply is None and u.check.isEnabled()
+    u.fetch.reply.data = b'x' * (updates.LIMIT + 1)
+    u.fetch.reply.readyRead.emit()
+    assert u.fetch.reply is None and u.check.isEnabled()
     u.check.click()
     dialog.reject()
-    assert u.reply is None
+    assert u.fetch.reply is None
     settings.setValue('includeBeta', True)
     set_language('en')
     dialog = Preferences(None, settings, False)

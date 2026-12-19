@@ -180,6 +180,10 @@ def help_dialog(parent):
 
 
 class Preferences(QDialog):
+    def done(self, result):
+        if not self.updates.installing:
+            super().done(result)
+
     def __init__(self, parent, settings, autostart):
         super().__init__(parent)
         self.setWindowTitle(tr('Preferencias'))

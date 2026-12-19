@@ -45,6 +45,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.6.1" date="2026-12-19" type="development">
+      <description>
+        <p>Install updates from Preferences with PackageKit and opt into daily checks.</p>
+        <p xml:lang="es">Instala actualizaciones desde Preferencias con PackageKit y activa los avisos diarios si quieres.</p>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-12-19" type="development">
       <description>
         <p>RPM installer for Fedora and openSUSE Tumbleweed and expanded distribution tests.</p>

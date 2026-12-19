@@ -351,3 +351,17 @@ with patch.object(main,'inspect',return_value=('off',{},{})), patch.object(backe
     assert main.change('disconnect','demo')
     command.assert_not_called()
 print('Validación del acceso y cambios de estado correctos')
+
+# A successful update saves settings and replaces the UI, never the VPN client.
+def confirm_restart():
+    dialog = app.activeModalWidget()
+    dialog.updates.installing = True
+    dialog.reject()
+    assert dialog.isVisible()
+    dialog.updates.installed(True)
+
+with patch('main.os.execl') as restart, patch.object(backend,'run') as command:
+    main.QTimer.singleShot(60, confirm_restart)
+    panel.preferences()
+    restart.assert_called_once_with(main.LAUNCHER, main.LAUNCHER)
+    command.assert_not_called()

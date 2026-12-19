@@ -10,6 +10,8 @@ from PyQt6.QtGui import QDesktopServices, QIcon
 from PyQt6.QtWidgets import (QApplication,QWidget,QLabel,QPushButton,QVBoxLayout,
     QHBoxLayout,QMessageBox,QLineEdit)
 import backend
+from updates import DailyCheck
+from installer import LAUNCHER
 from i18n import tr, set_language
 from widgets import GatewayBox, Preferences, Connection, ask, help_dialog, heading, symbol
 from tray import Tray, DesktopTray, is_plasma, APP, SNI
@@ -143,6 +145,7 @@ class Panel(QWidget):
         self.leave = button('',QApplication.quit,row)
         tray_type = Tray if is_plasma(bus) else DesktopTray
         self.tray = tray_type(bus,self.open_panel,self.toggle,self.tray_changed)
+        self.daily = DailyCheck(self, self.settings, lambda text: self.tray.notify(text))
         self.retranslate(tr('Consultando NordLayer…'))
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
@@ -181,7 +184,14 @@ class Panel(QWidget):
             self.settings.setValue('notifications', dialog.notify.isChecked())
             self.settings.setValue('privacy', dialog.private.isChecked())
             self.settings.setValue('includeBeta', dialog.updates.beta.isChecked())
+            self.settings.setValue('dailyUpdates', dialog.updates.daily.isChecked())
             self.settings.sync()
+            if dialog.updates.restart:
+                try:
+                    os.execl(LAUNCHER, LAUNCHER)
+                except OSError:
+                    QMessageBox.warning(self, tr("Actualizar ahora"), tr("Vuelve a abrir la aplicación para usar la nueva versión."))
+            self.daily.check()
             set_language(language)
             self.retranslate()
         finally:

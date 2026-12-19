@@ -1,6 +1,6 @@
 # Bandeja VPN para NordLayer
 
-**Beta 0.6.0** · [English](docs/README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidencias](https://github.com/serenity-devs/nordlayer-linux-client/issues)
+**Beta 0.6.1** · [English](docs/README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidencias](https://github.com/serenity-devs/nordlayer-linux-client/issues)
 
 Consulta de un vistazo si estás conectado, elige entre servidores privados y compartidos y controla la VPN desde la bandeja del sistema.
 
@@ -28,11 +28,11 @@ A partir de la 0.6.0, descarga el RPM desde la publicación del proyecto. En su 
 
 **Fedora**
 
-    sudo dnf install ./vpn-tray-for-nordlayer-0.6.0-1.noarch.rpm
+    sudo dnf install ./vpn-tray-for-nordlayer-0.6.1-1.noarch.rpm
 
 **openSUSE Tumbleweed**
 
-    sudo zypper install ./vpn-tray-for-nordlayer-0.6.0-1.noarch.rpm
+    sudo zypper install ./vpn-tray-for-nordlayer-0.6.1-1.noarch.rpm
 
 El RPM se distribuye sin firma. Comprueba los archivos con el SHA256SUMS de la misma versión. Para quitar la interfaz usa `sudo dnf remove vpn-tray-for-nordlayer` o `sudo zypper remove vpn-tray-for-nordlayer`.
 
@@ -43,13 +43,13 @@ Para generar el instalador en Ubuntu o Debian con las dependencias disponibles, 
     git clone https://github.com/serenity-devs/nordlayer-linux-client.git
     cd nordlayer-linux-client
     ./build.sh
-    sudo apt install ./dist/vpn-tray-for-nordlayer_0.6.0_all.deb
+    sudo apt install ./dist/vpn-tray-for-nordlayer_0.6.1_all.deb
 
 Si ya tienes el paquete, abre una terminal en su carpeta y ejecuta
 
-    sudo apt install ./vpn-tray-for-nordlayer_0.6.0_all.deb
+    sudo apt install ./vpn-tray-for-nordlayer_0.6.1_all.deb
 
-El paquete puede instalarse sin Plasma, Konsole ni el cliente de NordLayer. Si falta `/usr/bin/nordlayer`, el panel enlaza con la [guía del fabricante](https://help.nordlayer.com/docs/installing-on-linux). Sigue las instrucciones del fabricante para instalar el cliente y pulsa **Actualizar**. La aplicación no descarga software ni añade repositorios. Se recomienda el cliente 3.5 o superior. Las respuestas de referencia son de la versión 3.6.1.
+El paquete puede instalarse sin Plasma, Konsole ni el cliente de NordLayer. Si falta `/usr/bin/nordlayer`, el panel enlaza con la [guía del fabricante](https://help.nordlayer.com/docs/installing-on-linux). Sigue las instrucciones del fabricante para instalar el cliente y pulsa **Actualizar**. La aplicación no instala el cliente oficial ni añade repositorios. Se recomienda el cliente 3.5 o superior. Las respuestas de referencia son de la versión 3.6.1.
 
 Abre **Bandeja VPN para NordLayer** desde el menú de aplicaciones con tu usuario habitual. No ejecutes la aplicación ni NordLayer como administrador. Para ejecutar desde las fuentes con las dependencias instaladas, usa `/usr/bin/python3 -B main.py`. El arranque automático requiere el paquete instalado.
 
@@ -68,7 +68,13 @@ Pulsa **Preferencias** para seleccionar español, inglés o el idioma del sistem
 
 Puedes configurar el inicio con el escritorio, las notificaciones de cambios de conexión y la ocultación de cuenta, organización, red e IP en el panel. El nombre del servidor y el protocolo permanecen visibles. El ajuste solo afecta al panel de estado. No oculta los datos que introduces al iniciar sesión.
 
-**Buscar actualizaciones** consulta las 100 publicaciones más recientes de GitHub y compara sus números con la versión instalada de esta interfaz. Por defecto busca versiones estables. Marca **Incluir versiones beta** antes de consultar y pulsa **Guardar** si quieres recordar la opción. Si hay una versión más reciente, **Ver versión en GitHub** abre su página en el navegador. Descarga el archivo .deb o .rpm y sigue los pasos de instalación. El botón **Actualizar** del panel sigue dedicado al estado de la VPN.
+### Actualizaciones de la interfaz
+
+En **Preferencias**, pulsa **Buscar actualizaciones**. Por defecto se comparan las versiones estables de las 100 publicaciones más recientes de GitHub. Marca **Incluir versiones beta** para ver también las preliminares. **Buscar actualizaciones a diario y avisarme** es opcional, viene desactivado y solo consulta mientras la aplicación está abierta. Pulsa **Guardar** para conservar la selección. Los avisos de versión son independientes de los de conexión.
+
+Desde la 0.6.1, **Actualizar ahora** solicita confirmación, descarga el DEB o RPM de la nueva versión y comprueba su tamaño, SHA-256 y metadatos. La suma procede de la misma publicación de GitHub. Detecta archivos alterados durante la descarga y no sustituye a una firma digital del editor. Los paquetes se distribuyen sin firma.
+
+PackageKit solicita la autorización del escritorio cuando corresponde. La interfaz guarda las preferencias y se reinicia al confirmar la instalación. Este proceso no ordena desconectar la VPN. Si falta PackageKit, el sistema rechaza paquetes sin firma o ejecutas el código fuente, usa **Ver versión en GitHub** y sigue los pasos de instalación manual. Las versiones anteriores a la 0.6.1 requieren esa instalación manual para incorporar el actualizador.
 
 ![Preferencias de la aplicación](docs/screenshots/preferences-es.png)
 

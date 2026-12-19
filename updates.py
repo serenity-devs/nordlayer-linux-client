@@ -1,14 +1,17 @@
-"""On-demand release checks for the tray application, independent of the VPN."""
+"""Manual installation and opt-in daily release notifications."""
 import json
-import re
 from pathlib import Path
+import re
+import time
 
-from PyQt6.QtCore import QTimer, QUrl, Qt
+from PyQt6.QtCore import QObject, QTimer, QUrl, Qt, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
-from PyQt6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
+from PyQt6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QPushButton,
+                             QProgressBar, QVBoxLayout, QMessageBox)
 
 from i18n import tr
+from installer import Installation, asset_for, ROOT
 
 VERSION = Path(__file__).with_name('VERSION').read_text(encoding='ascii').strip()
 REPO = 'serenity-devs/nordlayer-linux-client'
@@ -20,7 +23,7 @@ def latest(data, include_beta):
     releases = json.loads(data)
     if not isinstance(releases, list):
         raise ValueError
-    candidates = []
+    candidates = {}
     for item in releases:
         if not isinstance(item, dict) or type(item.get('prerelease')) is not bool:
             raise ValueError
@@ -28,19 +31,122 @@ def latest(data, include_beta):
             continue
         tag = item.get('tag_name')
         if isinstance(tag, str) and re.fullmatch(r'v[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}', tag):
-            candidates.append((tuple(map(int, tag[1:].split('.'))), tag, item['prerelease']))
-    return max(candidates, default=None)
+            candidates[tuple(map(int, tag[1:].split('.')))] = item
+    if candidates:
+        number = max(candidates)
+        item = candidates[number]
+        return number, item['tag_name'], item['prerelease'], item
 
 
-class Updates(QFrame):
-    def __init__(self, parent, settings, icon):
+def newer(result):
+    return result and result[0] > tuple(map(int, VERSION.split('.')))
+
+
+class Fetch(QObject):
+    done = pyqtSignal(object, object)
+    progress = pyqtSignal(int)
+
+    def __init__(self, parent):
         super().__init__(parent)
         self.network = QNetworkAccessManager(self)
         self.reply = None
         self.timeout = QTimer(self)
         self.timeout.setSingleShot(True)
         self.timeout.timeout.connect(self.abort)
-        parent.finished.connect(self.abort)
+
+    def start(self, tag=None, asset=None):
+        self.redirected = False
+        self.asset = asset
+        self.limit = asset[2] if asset else LIMIT
+        self.timeout.start(60000 if asset else 12000)
+        url = f'https://github.com/{REPO}/releases/download/{tag}/{asset[0]}' if asset else API
+        self.request(QUrl(url))
+
+    def request(self, url):
+        request = QNetworkRequest(url)
+        request.setRawHeader(b'User-Agent', b'VPN-Tray-for-NordLayer')
+        request.setRawHeader(b'Accept', b'application/octet-stream' if self.asset else b'application/vnd.github+json')
+        request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
+                             QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
+        self.reply = self.network.get(request)
+        self.reply.setReadBufferSize(self.limit + 1)
+        self.reply.readyRead.connect(self.check_size)
+        self.reply.finished.connect(self.finish)
+
+    def check_size(self):
+        if self.reply is None:
+            return
+        size = self.reply.bytesAvailable()
+        if size > self.limit:
+            self.abort()
+        elif self.asset:
+            self.progress.emit(int(100 * size / self.limit))
+
+    def abort(self):
+        if self.reply is not None:
+            self.reply.abort()
+
+    def finish(self):
+        reply, self.reply = self.reply, None
+        reply.deleteLater()
+        status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+        ok = reply.error() == QNetworkReply.NetworkError.NoError
+        if ok and self.asset and not self.redirected and status in (301, 302, 303, 307, 308):
+            url = reply.attribute(QNetworkRequest.Attribute.RedirectionTargetAttribute)
+            if (isinstance(url, QUrl) and url.isValid() and url.scheme() == 'https'
+                    and url.host() == 'release-assets.githubusercontent.com'
+                    and not url.userInfo() and url.port(443) == 443):
+                self.redirected = True
+                self.request(url)
+                return
+        self.timeout.stop()
+        valid = ok and status == 200 and reply.bytesAvailable() <= self.limit
+        self.done.emit(status, bytes(reply.readAll()) if valid else None)
+
+
+class DailyCheck(QObject):
+    def __init__(self, parent, settings, notify):
+        super().__init__(parent)
+        self.settings = settings
+        self.notify = notify
+        self.fetch = Fetch(self)
+        self.fetch.done.connect(self.finish)
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.check)
+        self.timer.start(900000)
+        QTimer.singleShot(15000, self.check)
+
+    def check(self):
+        if not self.settings.value('dailyUpdates', False, type=bool):
+            self.fetch.abort()
+            return
+        now = int(time.time())
+        last = self.settings.value('lastCheck', 0, type=int)
+        if self.fetch.reply is None and not 0 <= now - last < 86400:
+            self.settings.setValue('lastCheck', now)
+            self.settings.sync()
+            self.fetch.start()
+
+    def finish(self, status, data):
+        if not data or not self.settings.value('dailyUpdates', False, type=bool):
+            return
+        try:
+            result = latest(data, self.settings.value('includeBeta', False, type=bool))
+        except (ValueError, RecursionError):
+            return
+        if newer(result) and self.settings.value('lastNotified') != result[1]:
+            self.notify(tr('Nueva versión disponible') + ' · ' + result[1] + ' · ' + tr('Preferencias'))
+            self.settings.setValue('lastNotified', result[1])
+
+
+class Updates(QFrame):
+    def __init__(self, parent, settings, icon):
+        super().__init__(parent)
+        self.fetch = Fetch(self)
+        self.fetch.done.connect(self.finish)
+        self.installing = False
+        self.restart = False
+        parent.finished.connect(self.fetch.abort)
         self.setFrameShape(QFrame.Shape.StyledPanel)
         layout = QVBoxLayout(self)
         row = QHBoxLayout()
@@ -58,75 +164,115 @@ class Updates(QFrame):
         self.beta = QCheckBox(tr('Incluir versiones beta'))
         self.beta.setChecked(settings.value('includeBeta', False, type=bool))
         layout.addWidget(self.beta)
+        self.daily = QCheckBox(tr('Buscar actualizaciones a diario y avisarme'))
+        self.daily.setChecked(settings.value('dailyUpdates', False, type=bool))
+        layout.addWidget(self.daily)
         self.message = QLabel()
         self.message.setTextFormat(Qt.TextFormat.PlainText)
         self.message.setWordWrap(True)
         layout.addWidget(self.message)
+        self.bar = QProgressBar()
+        self.fetch.progress.connect(self.bar.setValue)
+        layout.addWidget(self.bar)
+        row = QHBoxLayout()
+        layout.addLayout(row)
         self.open = QPushButton(tr('Ver versión en GitHub'))
-        self.open.setAutoDefault(False)
+        self.update_button = QPushButton(tr('Actualizar ahora'))
+        for button in (self.open, self.update_button):
+            button.setAutoDefault(False)
+            button.setMinimumHeight(34)
+            row.addWidget(button)
         self.open.clicked.connect(self.open_release)
-        layout.addWidget(self.open)
+        self.update_button.clicked.connect(self.download)
         self.beta.toggled.connect(self.reset)
         self.reset()
 
     def reset(self):
-        self.tag = None
+        self.tag = self.asset = None
         self.open.hide()
-        self.message.setText(tr('Consulta GitHub solo al pulsar el botón.'))
+        self.update_button.hide()
+        self.bar.hide()
+        self.message.setText(tr('Las descargas solo se inician con tu autorización.'))
+
+    def busy(self, active):
+        for control in (self.check, self.beta, self.update_button, self.open):
+            control.setEnabled(not active)
 
     def start(self):
-        if self.reply is not None:
+        if self.fetch.reply is not None:
             return
         self.reset()
-        self.check.setEnabled(False)
-        self.beta.setEnabled(False)
+        self.busy(True)
         self.message.setText(tr('Buscando actualizaciones…'))
-        request = QNetworkRequest(QUrl(API))
-        request.setRawHeader(b'User-Agent', b'VPN-Tray-for-NordLayer')
-        request.setRawHeader(b'Accept', b'application/vnd.github+json')
-        request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
-                             QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
-        self.reply = self.network.get(request)
-        self.reply.setReadBufferSize(LIMIT + 1)
-        self.reply.readyRead.connect(self.check_size)
-        self.reply.finished.connect(self.finish)
-        self.timeout.start(12000)
+        self.fetch.start()
 
-    def check_size(self):
-        if self.reply is not None and self.reply.bytesAvailable() > LIMIT:
-            self.abort()
-
-    def abort(self):
-        if self.reply is not None:
-            self.reply.abort()
-
-    def finish(self):
-        self.timeout.stop()
-        reply, self.reply = self.reply, None
-        self.check.setEnabled(True)
-        self.beta.setEnabled(True)
-        reply.deleteLater()
-        status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute)
+    def finish(self, status, data):
+        self.busy(False)
+        if self.fetch.asset:
+            self.install(data)
+            return
         if status in (403, 429):
             self.message.setText(tr('GitHub ha limitado las consultas. Inténtalo más tarde.'))
             return
         try:
-            if (status != 200 or reply.error() != QNetworkReply.NetworkError.NoError
-                    or reply.bytesAvailable() > LIMIT):
-                raise ValueError
-            result = latest(bytes(reply.readAll()), self.beta.isChecked())
+            result = latest(data or b'', self.beta.isChecked())
         except (ValueError, RecursionError):
             self.message.setText(tr('No se pudo consultar GitHub. Vuelve a intentarlo.'))
             return
         if result is None:
             text = tr('No hay versiones publicadas.') if self.beta.isChecked() else tr('Aún no hay versiones estables publicadas.')
-        elif result[0] <= tuple(map(int, VERSION.split('.'))):
+        elif not newer(result):
             text = tr('No hay una versión más reciente.')
         else:
-            _, self.tag, beta = result
+            _, self.tag, beta, release = result
             text = tr('Nueva versión disponible') + ' · ' + self.tag + (' (beta)' if beta else '')
             self.open.show()
+            self.asset = asset_for(release, self.tag)
+            if self.asset and Path(__file__).resolve().parent == ROOT:
+                self.update_button.show()
+            else:
+                text += '\n' + tr('Instalación manual desde GitHub.')
         self.message.setText(text)
+
+    def download(self):
+        if not self.asset or self.fetch.reply is not None:
+            return
+        prompt = tr('Se descargará el paquete de GitHub y se comprobará su SHA-256. El paquete no lleva firma. El sistema puede pedir autorización. Se guardarán las preferencias y se reiniciará la interfaz.')
+        if QMessageBox.question(self, tr('Actualizar ahora'), self.asset[0] + '\n\n' + prompt,
+                                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+            return
+        self.busy(True)
+        self.bar.setRange(0, 100)
+        self.bar.setValue(0)
+        self.bar.show()
+        self.message.setText(tr('Descargando y verificando…'))
+        self.fetch.start(self.tag, self.asset)
+
+    def install(self, data):
+        if data:
+            self.installing = True
+            self.parentWidget().setEnabled(False)
+            self.bar.setRange(0, 0)
+            self.message.setText(tr('Esperando al instalador del sistema…'))
+            self.installer = Installation(self)
+            self.installer.finished.connect(self.installed)
+            if self.installer.start(data, self.asset, self.tag[1:]):
+                return
+        self.installing = False
+        self.parentWidget().setEnabled(True)
+        self.bar.hide()
+        self.message.setText(tr('Descarga o verificación fallida. No se ha instalado nada.'))
+
+    def installed(self, success):
+        self.installing = False
+        self.parentWidget().setEnabled(True)
+        self.bar.hide()
+        if success:
+            self.restart = True
+            self.parentWidget().accept()
+        else:
+            self.message.setText(tr('No se pudo confirmar la instalación. Comprueba PackageKit o instala el paquete desde GitHub.'))
 
     def open_release(self):
         if self.tag:
