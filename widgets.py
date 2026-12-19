@@ -1,6 +1,6 @@
 """Native Qt widgets for the panel and interactive sign-in."""
 from html import escape
-from pathlib import Path
+from updates import Updates, VERSION
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QIcon, QPixmap, QPalette
 from PyQt6.QtWidgets import (QApplication,QCheckBox,QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
@@ -170,8 +170,7 @@ def help_dialog(parent):
         row.addWidget(label,1)
         layout.addLayout(row)
     paragraph(tr('Cambiar la selección solo afecta a la próxima conexión. Ocultar el panel o salir de la aplicación mantiene el estado de la VPN.'))
-    version = (Path(ROOT) / 'VERSION').read_text(encoding='ascii').strip()
-    paragraph(tr('Bandeja VPN para NordLayer') + ' ' + escape(version) + ' · ' + tr('Interfaz independiente y no oficial'))
+    paragraph(tr('Bandeja VPN para NordLayer') + ' ' + escape(VERSION) + ' · ' + tr('Interfaz independiente y no oficial'))
     close = QDialogButtonBox()
     close.addButton(tr('Entendido'),QDialogButtonBox.ButtonRole.AcceptRole)
     close.accepted.connect(dlg.accept)
@@ -203,6 +202,8 @@ class Preferences(QDialog):
         self.private.setChecked(settings.value('privacy', False, type=bool))
         for option in (self.auto, self.notify, self.private):
             layout.addWidget(option)
+        self.updates = Updates(self, settings, symbol('view-refresh'))
+        layout.addWidget(self.updates)
         buttons = QDialogButtonBox()
         buttons.addButton(tr('Cancelar'), QDialogButtonBox.ButtonRole.RejectRole)
         buttons.addButton(tr('Guardar'), QDialogButtonBox.ButtonRole.AcceptRole).setDefault(True)

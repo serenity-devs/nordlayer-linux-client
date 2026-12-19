@@ -8,7 +8,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 base=$stage/usr
 install -d "$stage/DEBIAN" "$base/lib/vpn-tray-for-nordlayer" "$base/bin"
-install -m 644 VERSION on.svg off.svg pending.svg unknown.svg out.svg backend.py main.py tray.py widgets.py i18n.py "$base/lib/vpn-tray-for-nordlayer/"
+install -m 644 VERSION on.svg off.svg pending.svg unknown.svg out.svg backend.py main.py tray.py widgets.py updates.py i18n.py "$base/lib/vpn-tray-for-nordlayer/"
 printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 -EsB /usr/lib/vpn-tray-for-nordlayer/main.py "$@"' > "$base/bin/vpn-tray-for-nordlayer"
 chmod 755 "$base/bin/vpn-tray-for-nordlayer"
 install -Dm644 on.svg "$base/share/icons/hicolor/scalable/apps/vpn-tray-for-nordlayer.svg"

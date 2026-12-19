@@ -8,10 +8,11 @@ Esta interfaz independiente controla el cliente de NordLayer instalado en el equ
 - Al iniciar sesión, el identificador de organización se pasa al cliente como argumento y puede ser visible en la lista de procesos. El correo, la contraseña y el código se entregan al diálogo interactivo del cliente. La interfaz no los añade a los argumentos ni crea un registro de la conversación. Los datos pueden estar temporalmente en memoria.
 - Si se utiliza SSO, se abre el navegador para una URL HTTPS de `auth.nordlayer.com`. Los enlaces de acceso pueden contener información temporal de autenticación. No los compartas.
 - La guía de instalación se abre en el navegador cuando pulsas su botón.
+- **Buscar actualizaciones** consulta por HTTPS las versiones públicas en `api.github.com` solo cuando lo solicitas. GitHub recibe la IP de salida y un identificador de la aplicación. La comparación se hace en tu equipo. La aplicación no envía la versión instalada, las preferencias ni los datos de NordLayer. Abrir la página de una versión en el navegador requiere otro clic.
 
 ## Qué se conserva
 
-Qt guarda en `~/.config/Local/VPNTrayForNordLayer.conf` el idioma, las preferencias de privacidad y avisos, y el identificador del servidor elegido. Estos ajustes pertenecen al usuario del sistema y pueden persistir tras cerrar sesión o desinstalar. La ruta puede variar con `XDG_CONFIG_HOME`. Al activar el inicio automático se crea `~/.config/autostart/vpn-tray-for-nordlayer.desktop`.
+Qt guarda en `~/.config/Local/VPNTrayForNordLayer.conf` el idioma, las preferencias de privacidad y avisos, la inclusión de versiones beta y el identificador del servidor elegido. Estos ajustes pertenecen al usuario del sistema y pueden persistir tras cerrar sesión o desinstalar. La ruta puede variar con `XDG_CONFIG_HOME`. Al activar el inicio automático se crea `~/.config/autostart/vpn-tray-for-nordlayer.desktop`.
 
 ## Al compartir pantalla
 

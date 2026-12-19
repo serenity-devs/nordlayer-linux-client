@@ -40,6 +40,8 @@ Pulsa **Preferencias** para seleccionar español, inglés o el idioma del sistem
 
 Puedes configurar el inicio con el escritorio, las notificaciones de cambios de conexión y la ocultación de cuenta, organización, red e IP en el panel. El nombre del servidor y el protocolo permanecen visibles. El ajuste solo afecta al panel de estado. No oculta los datos que introduces al iniciar sesión.
 
+**Buscar actualizaciones** consulta las 100 publicaciones más recientes de GitHub y compara sus números con la versión instalada de esta interfaz. Por defecto busca versiones estables. Marca **Incluir versiones beta** antes de consultar y pulsa **Guardar** si quieres recordar la opción. Si hay una versión más reciente, **Ver versión en GitHub** abre su página en el navegador. Descarga el archivo .deb y sigue los pasos de instalación. El botón **Actualizar** del panel sigue dedicado al estado de la VPN.
+
 ![Preferencias de la aplicación](docs/screenshots/preferences-es.png)
 
 ## Uso

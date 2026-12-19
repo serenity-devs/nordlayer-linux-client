@@ -200,6 +200,7 @@ def prefs(lang, private, notifications, start, save=True):
         dlg.private.setChecked(private)
         dlg.notify.setChecked(notifications)
         dlg.auto.setChecked(start)
+        dlg.updates.beta.setChecked(True)
         snapshot(dlg,'preferences-'+main.tr('Ayuda'))
         if save:
             dlg.accept()
@@ -211,8 +212,10 @@ def prefs(lang, private, notifications, start, save=True):
 notices=[]
 panel.tray.notify=notices.append
 prefs('en',True,False,True,False)
+assert not panel.settings.contains('includeBeta')
 assert panel.prefs.text()=='Preferencias' and not Path(panel.path).exists()
 prefs('en',True,False,True)
+assert panel.settings.value('includeBeta', type=bool)
 assert panel.title.text()=='VPN connected' and panel.power.text()=='Disconnect'
 assert panel.prefs.text()=='Preferences' and box.currentData()=='office-hq'
 assert box.itemText(0)=='Private gateways (1)' and Path(panel.path).exists()

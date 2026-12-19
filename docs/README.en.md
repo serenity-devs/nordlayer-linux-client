@@ -27,6 +27,8 @@ The command is `vpn-tray-for-nordlayer`. When replacing the legacy `nordlayer-tr
 - Other desktops use a Qt tray menu when available. Without a tray, closing the window minimizes it. Click **Quit app** to exit. Exiting the app leaves the VPN unchanged.
 - Press **F1** for help. **Preferences** controls language, autostart, notifications and privacy.
 
+In **Preferences**, click **Check for updates** to compare the installed app with the latest 100 releases on GitHub. Stable releases are checked by default. Select **Include beta releases** before checking and click **Save** to remember it. **View release on GitHub** opens the release in your browser. Download the .deb and follow the installation instructions. Checks are manual. GitHub receives the request and your outgoing IP address, without your VPN account or connection details.
+
 ![Preferences](screenshots/preferences-en.png)
 
 ## Privacy and support

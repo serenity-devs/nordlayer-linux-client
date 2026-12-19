@@ -180,6 +180,7 @@ class Panel(QWidget):
             self.settings.setValue('language', language)
             self.settings.setValue('notifications', dialog.notify.isChecked())
             self.settings.setValue('privacy', dialog.private.isChecked())
+            self.settings.setValue('includeBeta', dialog.updates.beta.isChecked())
             self.settings.sync()
             set_language(language)
             self.retranslate()

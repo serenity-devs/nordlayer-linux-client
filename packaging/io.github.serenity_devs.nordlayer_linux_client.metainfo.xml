@@ -47,8 +47,8 @@
   <releases>
     <release version="0.5.0" date="2026-12-19" type="development">
       <description>
-        <p>Beta with bilingual documentation, project links and screenshots in the software catalog.</p>
-        <p xml:lang="es">Beta con documentación bilingüe, enlaces del proyecto y capturas en el catálogo de aplicaciones.</p>
+        <p>Beta with manual update checks, bilingual documentation and screenshots in the software catalog.</p>
+        <p xml:lang="es">Beta con búsqueda manual de actualizaciones, documentación bilingüe y capturas en el catálogo de aplicaciones.</p>
       </description>
     </release>
     <release version="0.4.1" date="2026-12-18">
