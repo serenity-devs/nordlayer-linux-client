@@ -1,0 +1,14 @@
+VPN Tray for NordLayer · Bandeja VPN para NordLayer
+Copyright 2026 VPN Tray for NordLayer contributors
+
+This project, including its code, original artwork, documentation and
+screenshots, is distributed under the GNU General Public License version 3
+only (SPDX: GPL-3.0-only), except for the AppStream XML file below.
+It comes without any warranty. See LICENSE for the complete terms.
+
+The AppStream file io.github.serenity_devs.nordlayer_linux_client.metainfo.xml is dedicated to
+the public domain under CC0 1.0 Universal (SPDX: CC0-1.0).
+See LICENSES/CC0-1.0.txt for the legal text.
+
+The license texts retain their own terms. This independent project does
+not include NordLayer's software or grant rights to third-party marks.

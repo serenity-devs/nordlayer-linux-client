@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.serenity_devs.nordlayer_linux_client</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>VPN Tray for NordLayer</name>
+  <name xml:lang="es">Bandeja VPN para NordLayer</name>
+  <developer id="io.github.serenity_devs"><name>Serenity Devs</name></developer>
+  <url type="homepage">https://github.com/serenity-devs/nordlayer-linux-client</url>
+  <url type="bugtracker">https://github.com/serenity-devs/nordlayer-linux-client/issues</url>
+  <url type="vcs-browser">https://github.com/serenity-devs/nordlayer-linux-client</url>
+  <url type="help">https://github.com/serenity-devs/nordlayer-linux-client/blob/main/README.md</url>
+  <summary>Control your NordLayer VPN connection from the desktop</summary>
+  <summary xml:lang="es">Gestiona tu conexión VPN de NordLayer desde el escritorio</summary>
+  <description>
+    <p>Check your VPN status, choose a private or shared gateway and connect from the system tray. Your last choice is saved for the next connection.</p>
+    <p xml:lang="es">Consulta el estado de la VPN, elige un servidor privado o compartido y conéctate desde la bandeja del sistema. La aplicación recuerda tu elección para la próxima conexión.</p>
+    <p>Sign in with two-factor authentication, hide account and network details when sharing your screen, or use the window on desktops without a tray.</p>
+    <p xml:lang="es">Inicia sesión con un segundo factor, oculta los datos de tu cuenta y tu red al compartir pantalla o usa la ventana si tu escritorio no tiene bandeja.</p>
+    <p>This independent interface requires a NordLayer account and the official Linux client to connect. The client is installed separately.</p>
+    <p xml:lang="es">Esta interfaz independiente requiere una cuenta de NordLayer y el cliente oficial para Linux para conectar la VPN. El cliente se instala por separado.</p>
+  </description>
+  <launchable type="desktop-id">vpn-tray-for-nordlayer.desktop</launchable>
+  <provides><binary>vpn-tray-for-nordlayer</binary></provides>
+  <categories><category>Network</category></categories>
+  <keywords>
+    <keyword>VPN</keyword>
+    <keyword>NordLayer</keyword>
+    <keyword>gateway</keyword>
+    <keyword xml:lang="es">servidor</keyword>
+  </keywords>
+  <content_rating type="oars-1.1"/>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Check connection details and choose your next gateway</caption>
+      <caption xml:lang="es">Consulta la conexión y elige tu próximo servidor</caption>
+      <image type="source">https://raw.githubusercontent.com/serenity-devs/nordlayer-linux-client/main/docs/screenshots/connected-en.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/serenity-devs/nordlayer-linux-client/main/docs/screenshots/connected-es.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Set your language, privacy and notification preferences</caption>
+      <caption xml:lang="es">Configura el idioma, la privacidad y los avisos</caption>
+      <image type="source">https://raw.githubusercontent.com/serenity-devs/nordlayer-linux-client/main/docs/screenshots/preferences-en.png</image>
+      <image type="source" xml:lang="es">https://raw.githubusercontent.com/serenity-devs/nordlayer-linux-client/main/docs/screenshots/preferences-es.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="0.5.0" date="2026-12-19" type="development">
+      <description>
+        <p>Beta with bilingual documentation, project links and screenshots in the software catalog.</p>
+        <p xml:lang="es">Beta con documentación bilingüe, enlaces del proyecto y capturas en el catálogo de aplicaciones.</p>
+      </description>
+    </release>
+    <release version="0.4.1" date="2026-12-18">
+      <description>
+        <p>New package, launcher and command name with fresh desktop preferences.</p>
+        <p xml:lang="es">Nuevo nombre para el paquete, el lanzador y el comando. Las preferencias se inician con los valores predeterminados.</p>
+      </description>
+    </release>
+    <release version="0.4.0" date="2026-12-18">
+      <description>
+        <p>Desktop catalog metadata, sign-in checks and protection against unexpected connection changes.</p>
+        <p xml:lang="es">Ficha para el catálogo de aplicaciones, validaciones de acceso y protección ante cambios inesperados de la conexión.</p>
+      </description>
+    </release>
+  </releases>
+</component>

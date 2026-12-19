@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=VPN Tray for NordLayer
+Name[es]=Bandeja VPN para NordLayer
+GenericName=VPN controller
+GenericName[es]=Control de VPN
+Keywords=VPN;NordLayer;gateway;tray;
+Keywords[es]=VPN;NordLayer;servidor;bandeja;
+Comment=Unofficial NordLayer client controls for Linux
+Comment[es]=Control no oficial del cliente NordLayer para Linux
+Exec=/usr/bin/vpn-tray-for-nordlayer
+Icon=vpn-tray-for-nordlayer
+Categories=Network;
+Terminal=false

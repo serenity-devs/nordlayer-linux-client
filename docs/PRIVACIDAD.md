@@ -1,0 +1,20 @@
+# Datos y privacidad en Bandeja VPN para NordLayer
+
+Esta interfaz independiente controla el cliente de NordLayer instalado en el equipo. La aplicación no incluye el servicio de VPN ni envía analíticas propias. El cliente oficial, el navegador y el proveedor de identidad siguen sus propias políticas.
+
+## Qué se utiliza
+
+- El panel consulta el estado de NordLayer cada cinco segundos y lee la lista de servidores cuando hace falta. Puede mostrar cuenta, organización, red, servidor, IP y protocolo.
+- Al iniciar sesión, el identificador de organización se pasa al cliente como argumento y puede ser visible en la lista de procesos. El correo, la contraseña y el código se entregan al diálogo interactivo del cliente. La interfaz no los añade a los argumentos ni crea un registro de la conversación. Los datos pueden estar temporalmente en memoria.
+- Si se utiliza SSO, se abre el navegador para una URL HTTPS de `auth.nordlayer.com`. Los enlaces de acceso pueden contener información temporal de autenticación. No los compartas.
+- La guía de instalación se abre en el navegador cuando pulsas su botón.
+
+## Qué se conserva
+
+Qt guarda en `~/.config/Local/VPNTrayForNordLayer.conf` el idioma, las preferencias de privacidad y avisos, y el identificador del servidor elegido. Estos ajustes pertenecen al usuario del sistema y pueden persistir tras cerrar sesión o desinstalar. La ruta puede variar con `XDG_CONFIG_HOME`. Al activar el inicio automático se crea `~/.config/autostart/vpn-tray-for-nordlayer.desktop`.
+
+## Al compartir pantalla
+
+La opción de privacidad oculta cuenta, organización, red e IP en el panel. El servidor y el protocolo siguen visibles, incluso en la bandeja. Los diálogos de inicio de sesión, el navegador y la terminal no se ocultan. Antes de comunicar un fallo elimina identificadores, direcciones, capturas sensibles y enlaces de autenticación.
+
+Salir de la interfaz conserva la conexión y la sesión del cliente. Para cerrar la sesión de NordLayer utiliza el botón correspondiente.

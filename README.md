@@ -1,0 +1,71 @@
+# Bandeja VPN para NordLayer
+
+**Beta 0.5.0** · [English](docs/README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidencias](https://github.com/serenity-devs/nordlayer-linux-client/issues)
+
+Consulta de un vistazo si estás conectado, elige entre servidores privados y compartidos y controla la VPN desde la bandeja del sistema.
+
+Interfaz gráfica independiente y no oficial para el cliente NordLayer. La versión 0.3.0 se probó en KDE Plasma 6 sobre Ubuntu 26.04. La integración con otros escritorios utiliza Qt 6 y se ha comprobado con bandejas simuladas. El acceso a la VPN requiere una cuenta de NordLayer.
+
+![Panel de conexión con datos de ejemplo](docs/screenshots/connected-es.png)
+
+## Instalación
+
+Para generar el instalador en Ubuntu o Debian con las dependencias disponibles, ejecuta desde una terminal de usuario
+
+    git clone https://github.com/serenity-devs/nordlayer-linux-client.git
+    cd nordlayer-linux-client
+    ./build.sh
+    sudo apt install ./dist/vpn-tray-for-nordlayer_0.5.0_all.deb
+
+Si ya tienes el paquete, abre una terminal en su carpeta y ejecuta
+
+    sudo apt install ./vpn-tray-for-nordlayer_0.5.0_all.deb
+
+El paquete puede instalarse sin Plasma, Konsole ni el cliente de NordLayer. Si falta `/usr/bin/nordlayer`, el panel enlaza con la [guía del fabricante](https://help.nordlayer.com/docs/installing-on-linux). Sigue las instrucciones del fabricante para instalar el cliente y pulsa **Actualizar**. La aplicación no descarga software ni añade repositorios. Se recomienda el cliente 3.5 o superior. Las respuestas de referencia son de la versión 3.6.1.
+
+Abre **Bandeja VPN para NordLayer** desde el menú de aplicaciones con tu usuario habitual. No ejecutes la aplicación ni NordLayer como administrador. Para ejecutar desde las fuentes con las dependencias instaladas, usa `/usr/bin/python3 -B main.py`. El arranque automático requiere el paquete instalado.
+
+## Escritorio y bandeja
+
+- **KDE Plasma** conserva el clic izquierdo o central para abrir el panel y el derecho para conectar o desconectar sin confirmación. La tecla de menú contextual puede enviar la misma petición.
+- **Otros escritorios** usan la bandeja de Qt cuando está disponible. Según el escritorio, pulsa el icono o abre su menú para mostrar el panel o cambiar la conexión. Algunos escritorios requieren una extensión para los indicadores.
+- **Sin bandeja** la aplicación abre la ventana incluso con el inicio automático. La X minimiza la ventana. Vuelve a abrir la aplicación para recuperar el panel. Para terminar el proceso pulsa **Salir de la app**.
+- **Terminal** usa preferentemente `x-terminal-emulator`. Si no hay una terminal compatible, ejecuta `nordlayer login` en la que uses normalmente.
+
+El comando es `vpn-tray-for-nordlayer`. Si todavía usas el antiguo paquete `nordlayer-tray`, desactiva su inicio automático y sal de la interfaz antes de instalar. APT sustituye la interfaz antigua. Al cambiar de nombre de paquete se usan preferencias nuevas y conserva la sesión del cliente oficial.
+
+## Preferencias
+
+Pulsa **Preferencias** para seleccionar español, inglés o el idioma del sistema. El idioma predeterminado sigue las preferencias del escritorio y utiliza inglés si no encuentra un idioma compatible. Al guardar, la interfaz cambia sin reiniciar. Los nombres de los servidores y la consola de NordLayer conservan su idioma original.
+
+Puedes configurar el inicio con el escritorio, las notificaciones de cambios de conexión y la ocultación de cuenta, organización, red e IP en el panel. El nombre del servidor y el protocolo permanecen visibles. El ajuste solo afecta al panel de estado. No oculta los datos que introduces al iniciar sesión.
+
+![Preferencias de la aplicación](docs/screenshots/preferences-es.png)
+
+## Uso
+
+Pulsa **Ayuda** o **F1** para consultar los controles y los estados de la bandeja. Con la VPN conectada, el panel muestra la cuenta, la organización, la red, el servidor, su dirección y el protocolo. Los datos se actualizan con el estado de NordLayer. En la bandeja solo se resumen el estado, el servidor y el protocolo.
+
+- El escudo con marca verde indica VPN conectada, la cruz roja indica desconexión, el reloj ámbar indica actividad, la exclamación gris indica sesión cerrada y la naranja indica estado desconocido. La app consulta el cliente cada cinco segundos y vuelve a comprobarlo antes de cambiar la VPN.
+- **Iniciar sesión** solicita la organización y sigue las preguntas del cliente en inglés. Si NordLayer ofrece añadir SMS después del segundo factor, la opción inicial es «Omitir por ahora». Confirma la opción deseada. Si el asistente no reconoce una pregunta, cancela y usa **Iniciar sesión en la terminal**. Un inicio por navegador puede requerir volver al cliente oficial. No inicies dos autenticaciones al mismo tiempo.
+- Elige un servidor en **Privados** o **Compartidos**, incluso si solo hay uno. Sin una elección previa, el clic derecho abre el selector si la VPN está desconectada. La última elección se recuerda para tu usuario de Linux, incluso al reiniciar. Puedes cambiarla en cualquier momento sin interrumpir la VPN activa. Si el servidor desaparece, tendrás que elegir otro. Se guarda el identificador elegido en la configuración local de Qt. Pulsa **Actualizar** para volver a leer la lista. El selector es el destino de la próxima conexión y puede diferir del servidor activo.
+- Cuando hay bandeja, cerrar la ventana oculta el panel. **Salir de la app** conserva el estado de la VPN. **Cerrar sesión** solicita el cierre de sesión en NordLayer y podría cortar la conexión. El arranque opcional lanza solo la interfaz, sin cambiar las preferencias de NordLayer.
+- Las credenciales y los códigos se envían a las preguntas interactivas del cliente. La aplicación no los escribe en disco ni los pasa por argumentos. No envíes contraseñas, códigos, enlaces de autenticación ni datos internos al informar de problemas.
+
+## Verificación y desinstalación
+
+Para verificar la sesión usa `nordlayer status`. Si hace falta, inicia sesión con `nordlayer login`. Consulta `nordlayer gateways` para identificar el servidor. Prueba los cambios de conexión solo si puedes interrumpir el acceso a la red corporativa.
+
+Para desinstalar, desmarca el inicio automático, sal de la aplicación y ejecuta `sudo apt remove vpn-tray-for-nordlayer`. Las preferencias personales quedan en `~/.config/Local/VPNTrayForNordLayer.conf` con la configuración estándar de Qt.
+
+## Desarrollo
+
+Para trabajar desde el código fuente, instala las dependencias en una versión de Ubuntu o Debian que incluya Python 3.10 o posterior y los siguientes paquetes
+
+    sudo apt install python3-pyqt6 python3-dbus python3-dbus.mainloop.pyqt6 python3-pexpect libqt6svg6 dbus-daemon appstream desktop-file-utils
+
+Ejecuta `./test.sh` para probar con un bus privado, pantalla virtual y cliente simulado. Ejecuta `./build.sh` para regenerar el .deb en la carpeta `dist/` del proyecto. No hay scripts de instalación que inicien servicios o modifiquen NordLayer.
+
+## Licencias
+
+El código, los iconos propios, las capturas y la documentación del proyecto se distribuyen bajo [GNU GPL versión 3](LICENSE) (GPL-3.0-only). Solo el XML de AppStream se dedica al dominio público mediante [CC0 1.0](LICENSES/CC0-1.0.txt). El cliente oficial se instala por separado. Este proyecto independiente no está afiliado a NordLayer ni cuenta con su aval.
