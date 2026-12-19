@@ -36,6 +36,9 @@ jobs:
             echo "La etiqueta debe ser v$version" >&2
             exit 1
           fi
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test -s "docs/releases/$version.md"
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           /usr/bin/python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import glob, xml.etree.ElementTree as ET
@@ -147,8 +150,11 @@ jobs:
         run: |
           sha256sum --strict -c SHA256SUMS
           test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          tar -xOzf "vpn-tray-for-nordlayer_${VERSION}.tar.gz" \
+            "vpn-tray-for-nordlayer-$VERSION/docs/releases/$VERSION.md" > notes.md
+          test -s notes.md
           gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
-            --prerelease="$PRERELEASE" --generate-notes \
+            --prerelease="$PRERELEASE" --notes-file notes.md \
             --title "VPN Tray for NordLayer $GITHUB_REF_NAME" \
             "vpn-tray-for-nordlayer_${VERSION}_all.deb" \
             "vpn-tray-for-nordlayer-${VERSION}-1.noarch.rpm" \
