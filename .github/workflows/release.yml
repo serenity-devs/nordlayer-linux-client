@@ -49,11 +49,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3-pyqt6 python3-dbus \
-            python3-dbus.mainloop.pyqt6 python3-pexpect libqt6svg6 dbus-daemon \
+            python3-dbus.mainloop.pyqt6 python3-pexpect qt6-svg-plugins qt6-qpa-plugins dbus-daemon \
             appstream desktop-file-utils
 
       - name: Probar y empaquetar desde las fuentes del commit
-        run: ./prepare-release.sh
+        run: |
+          if ! ./prepare-release.sh > "$RUNNER_TEMP/build.log" 2>&1; then
+            tail -n 25 "$RUNNER_TEMP/build.log" | while IFS= read -r line; do
+              echo "::error::${line//%/%25}"
+            done
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/build.log"
 
       - name: Guardar el paquete, las fuentes y las sumas
         if: github.event_name != 'pull_request'
