@@ -1,5 +1,5 @@
 """Fetch only the matching release asset. Delegate installation to PackageKit."""
-import hashlib
+import releases
 from pathlib import Path
 import platform
 import re
@@ -35,6 +35,9 @@ def asset_for(release, tag):
     version = tag[1:]
     name = (f'{NAME}_{version}_all.deb' if fmt == 'deb'
             else f'{NAME}-{version}-1.noarch.rpm')
+    return file_asset(release, name, MAX_PACKAGE)
+
+def file_asset(release, name, limit):
     assets = release.get('assets')
     if not isinstance(assets, list):
         return None
@@ -43,7 +46,7 @@ def asset_for(release, tag):
         return None
     digest, size = matches[0].get('digest'), matches[0].get('size')
     if (isinstance(digest, str) and re.fullmatch('sha256:[a-f0-9]{64}', digest)
-            and type(size) is int and 0 < size <= MAX_PACKAGE):
+            and type(size) is int and 0 < size <= limit):
         return name, digest[7:], size
     return None
 
@@ -74,8 +77,8 @@ class Installation(QObject):
         self.timer.timeout.connect(self.failed)
 
     def start(self, data, asset, version):
-        name, digest, size = asset
-        if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+        name = asset[0]
+        if not releases.matches(data, asset):
             return False
         self.completed = False
         self.version = version

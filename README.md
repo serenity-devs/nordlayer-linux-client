@@ -1,6 +1,6 @@
 # Bandeja VPN para NordLayer
 
-**Beta 0.6.1** · [English](docs/README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidencias](https://github.com/serenity-devs/nordlayer-linux-client/issues)
+**Beta 0.6.2** · [English](docs/README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidencias](https://github.com/serenity-devs/nordlayer-linux-client/issues)
 
 Consulta de un vistazo si estás conectado, elige entre servidores privados y compartidos y controla la VPN desde la bandeja del sistema.
 
@@ -28,13 +28,13 @@ A partir de la 0.6.0, descarga el RPM desde la publicación del proyecto. En su 
 
 **Fedora**
 
-    sudo dnf install ./vpn-tray-for-nordlayer-0.6.1-1.noarch.rpm
+    sudo dnf install ./vpn-tray-for-nordlayer-0.6.2-1.noarch.rpm
 
 **openSUSE Tumbleweed**
 
-    sudo zypper install ./vpn-tray-for-nordlayer-0.6.1-1.noarch.rpm
+    sudo zypper install ./vpn-tray-for-nordlayer-0.6.2-1.noarch.rpm
 
-El RPM se distribuye sin firma. Comprueba los archivos con el SHA256SUMS de la misma versión. Para quitar la interfaz usa `sudo dnf remove vpn-tray-for-nordlayer` o `sudo zypper remove vpn-tray-for-nordlayer`.
+Comprueba la firma de las sumas antes de instalar el RPM. Para quitar la interfaz usa `sudo dnf remove vpn-tray-for-nordlayer` o `sudo zypper remove vpn-tray-for-nordlayer`.
 
 ### Ubuntu y Debian
 
@@ -43,11 +43,11 @@ Para generar el instalador en Ubuntu o Debian con las dependencias disponibles, 
     git clone https://github.com/serenity-devs/nordlayer-linux-client.git
     cd nordlayer-linux-client
     ./build.sh
-    sudo apt install ./dist/vpn-tray-for-nordlayer_0.6.1_all.deb
+    sudo apt install ./dist/vpn-tray-for-nordlayer_0.6.2_all.deb
 
 Si ya tienes el paquete, abre una terminal en su carpeta y ejecuta
 
-    sudo apt install ./vpn-tray-for-nordlayer_0.6.1_all.deb
+    sudo apt install ./vpn-tray-for-nordlayer_0.6.2_all.deb
 
 El paquete puede instalarse sin Plasma, Konsole ni el cliente de NordLayer. Si falta `/usr/bin/nordlayer`, el panel enlaza con la [guía del fabricante](https://help.nordlayer.com/docs/installing-on-linux). Sigue las instrucciones del fabricante para instalar el cliente y pulsa **Actualizar**. La aplicación no instala el cliente oficial ni añade repositorios. Se recomienda el cliente 3.5 o superior. Las respuestas de referencia son de la versión 3.6.1.
 
@@ -72,9 +72,11 @@ Puedes configurar el inicio con el escritorio, las notificaciones de cambios de 
 
 En **Preferencias**, pulsa **Buscar actualizaciones**. Por defecto se comparan las versiones estables de las 100 publicaciones más recientes de GitHub. Marca **Incluir versiones beta** para ver también las preliminares. **Buscar actualizaciones a diario y avisarme** es opcional, viene desactivado y solo consulta mientras la aplicación está abierta. Pulsa **Guardar** para conservar la selección. Los avisos de versión son independientes de los de conexión.
 
-Desde la 0.6.1, **Actualizar ahora** solicita confirmación, descarga el DEB o RPM de la nueva versión y comprueba su tamaño, SHA-256 y metadatos. La suma procede de la misma publicación de GitHub. Detecta archivos alterados durante la descarga y no sustituye a una firma digital del editor. Los paquetes se distribuyen sin firma.
+Pulsa **Novedades** para leer las notas en tu idioma. El tamaño indicado corresponde al instalador para tu sistema. Las notas proceden de GitHub y se muestran como texto sin cargar contenido externo.
 
-PackageKit solicita la autorización del escritorio cuando corresponde. La interfaz guarda las preferencias y se reinicia al confirmar la instalación. Este proceso no ordena desconectar la VPN. Si falta PackageKit, el sistema rechaza paquetes sin firma o ejecutas el código fuente, usa **Ver versión en GitHub** y sigue los pasos de instalación manual. Las versiones anteriores a la 0.6.1 requieren esa instalación manual para incorporar el actualizador.
+**Actualizar ahora** pide confirmación. Desde la 0.6.2, la aplicación comprueba la firma OpenPGP de `SHA256SUMS` con la clave pública incorporada y verifica el archivo de la versión elegida antes de iniciar PackageKit. Si falta la firma, ha caducado la subclave o los archivos han cambiado, la actualización se bloquea. Los paquetes no llevan firmas nativas de DEB o RPM. Consulta la [guía de verificación](docs/FIRMAS.md) antes de instalarlos manualmente.
+
+PackageKit solicita la autorización del escritorio cuando corresponde. La interfaz guarda las preferencias y se reinicia al confirmar la instalación. Este proceso no ordena desconectar la VPN. Las versiones anteriores a la 0.6.1 requieren instalación manual. La 0.6.1 comprueba SHA-256 pero todavía no verifica la firma.
 
 ![Preferencias de la aplicación](docs/screenshots/preferences-es.png)
 
@@ -98,7 +100,7 @@ Para desinstalar, desmarca el inicio automático, sal de la aplicación y ejecut
 
 Para trabajar desde el código fuente, instala las dependencias en una versión de Ubuntu o Debian que incluya Python 3.10 o posterior y los siguientes paquetes
 
-    sudo apt install python3-pyqt6 python3-dbus python3-dbus.mainloop.pyqt6 python3-pexpect qt6-svg-plugins qt6-qpa-plugins dbus-daemon appstream desktop-file-utils rpm rpm2cpio cpio
+    sudo apt install python3-pyqt6 python3-dbus python3-dbus.mainloop.pyqt6 python3-pexpect qt6-svg-plugins qt6-qpa-plugins dbus-daemon appstream desktop-file-utils rpm rpm2cpio cpio gpgv gnupg
 
 En sistemas anteriores que no incluyan `qt6-svg-plugins` por separado, instala `libqt6svg6` en su lugar.
 
@@ -106,11 +108,11 @@ Ejecuta `./test.sh` para probar con un bus privado, pantalla virtual y cliente s
 
 ## Versiones
 
-[GitHub Actions](https://github.com/serenity-devs/nordlayer-linux-client/actions/workflows/release.yml) ejecuta las pruebas y valida el paquete en cada propuesta de cambio a `main`. Al subir cambios a `main` o ejecutar el flujo a mano, también guarda los archivos durante 14 días. Para repetir el proceso en local, ejecuta `./prepare-release.sh`. Utiliza el último commit, sin incluir cambios sin confirmar. Los resultados quedan en `dist/release/`.
+[GitHub Actions](https://github.com/serenity-devs/nordlayer-linux-client/actions/workflows/release.yml) ejecuta las pruebas y genera los dos paquetes en cambios de código. Los cambios exclusivamente en Markdown se omiten. Las 14 pruebas de instalación se ejecutan al subir una etiqueta, iniciar el flujo a mano o incluir `[full-ci]` en el mensaje del commit que se sube a main. Para generar archivos locales desde el último commit ejecuta `./prepare-release.sh`. Los resultados se guardan en `dist/release/`.
 
 1. Actualiza `VERSION` con el número X.Y.Z, los ejemplos de ambos README y la primera entrada de versiones del XML de AppStream. Usa `type="development"` para una beta o `type="stable"` para una versión estable.
 2. Guarda las notas en español e inglés en `docs/releases/X.Y.Z.md`. Sube el cambio a `main` y revisa las pruebas. Para preparar una entrega, crea y sube una etiqueta `vX.Y.Z` sobre el commit comprobado. La etiqueta será pública. El flujo rechaza etiquetas que no coincidan con `VERSION`.
-3. Revisa el borrador en GitHub Releases. Comprueba las notas, el indicador de versión preliminar y los cuatro adjuntos. Con ambos instaladores, las fuentes y `SHA256SUMS` en la misma carpeta, ejecuta `sha256sum -c SHA256SUMS`. Publica manualmente cuando esté listo.
+3. Revisa el borrador en GitHub Releases. Comprueba las notas, el indicador de versión preliminar y los cuatro adjuntos. Con ambos instaladores, las fuentes y `SHA256SUMS` en la misma carpeta, ejecuta `sha256sum -c SHA256SUMS`. Sigue la [guía de firma](docs/FIRMAS.md) para añadir el quinto archivo, `SHA256SUMS.asc`, y comprueba la firma antes de publicar manualmente.
 
 ## Licencias
 

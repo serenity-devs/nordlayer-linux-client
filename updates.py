@@ -8,10 +8,11 @@ from PyQt6.QtCore import QObject, QTimer, QUrl, Qt, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
 from PyQt6.QtWidgets import (QCheckBox, QFrame, QHBoxLayout, QLabel, QPushButton,
-                             QProgressBar, QVBoxLayout, QMessageBox)
+                             QProgressBar, QVBoxLayout, QMessageBox, QDialog, QPlainTextEdit, QDialogButtonBox)
 
-from i18n import tr
-from installer import Installation, asset_for, ROOT
+import releases
+from i18n import tr, language_code
+from installer import Installation, asset_for, file_asset, ROOT
 
 VERSION = Path(__file__).with_name('VERSION').read_text(encoding='ascii').strip()
 REPO = 'serenity-devs/nordlayer-linux-client'
@@ -40,6 +41,18 @@ def latest(data, include_beta):
 
 def newer(result):
     return result and result[0] > tuple(map(int, VERSION.split('.')))
+
+
+def localized_notes(body, language):
+    if not isinstance(body, str):
+        return ''
+    sections = re.split(r'^---[ \t]*$', body.replace('\r', ''), flags=re.M)
+    text = sections[1 if language == 'en' else 0] if len(sections) == 2 else body
+    # Plain text, with no remote images, HTML rendering or clickable release links.
+    text = re.sub(r'!\[[^\]\n]*\]\([^\n]*?\)', '', text)
+    text = re.sub(r'\[([^\]\n]*)\]\([^\n]*?\)', r'\1', text)
+    text = re.sub(r'^#{1,6} +', '', text, flags=re.M)
+    return text.replace('**', '').replace('`', '').strip()[:16000]
 
 
 class Fetch(QObject):
@@ -176,9 +189,11 @@ class Updates(QFrame):
         layout.addWidget(self.bar)
         row = QHBoxLayout()
         layout.addLayout(row)
+        self.notes = QPushButton(tr('Novedades'))
+        self.notes.clicked.connect(self.show_notes)
         self.open = QPushButton(tr('Ver versión en GitHub'))
         self.update_button = QPushButton(tr('Actualizar ahora'))
-        for button in (self.open, self.update_button):
+        for button in (self.notes, self.open, self.update_button):
             button.setAutoDefault(False)
             button.setMinimumHeight(34)
             row.addWidget(button)
@@ -189,6 +204,9 @@ class Updates(QFrame):
 
     def reset(self):
         self.tag = self.asset = None
+        self.notes.hide()
+        self.body = ''
+        self.proof = []
         self.open.hide()
         self.update_button.hide()
         self.bar.hide()
@@ -207,10 +225,10 @@ class Updates(QFrame):
         self.fetch.start()
 
     def finish(self, status, data):
-        self.busy(False)
         if self.fetch.asset:
-            self.install(data)
+            self.downloaded(data)
             return
+        self.busy(False)
         if status in (403, 429):
             self.message.setText(tr('GitHub ha limitado las consultas. Inténtalo más tarde.'))
             return
@@ -227,29 +245,76 @@ class Updates(QFrame):
             _, self.tag, beta, release = result
             text = tr('Nueva versión disponible') + ' · ' + self.tag + (' (beta)' if beta else '')
             self.open.show()
+            self.body = localized_notes(release.get('body'), language_code())
+            self.notes.setVisible(bool(self.body))
             self.asset = asset_for(release, self.tag)
-            if self.asset and Path(__file__).resolve().parent == ROOT:
+            self.proof = [file_asset(release, 'SHA256SUMS', 4096),
+                          file_asset(release, 'SHA256SUMS.asc', 16384)]
+            if self.asset:
+                text += f' · {self.asset[2] / 1024:.1f} KiB'
+            if not all(self.proof):
+                text += '\n' + tr('Falta la firma o la lista de sumas. Actualización bloqueada.')
+            elif self.asset and Path(__file__).resolve().parent == ROOT:
                 self.update_button.show()
             else:
                 text += '\n' + tr('Instalación manual desde GitHub.')
         self.message.setText(text)
 
+    def show_notes(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle(tr('Novedades') + ' · ' + self.tag)
+        layout = QVBoxLayout(dialog)
+        text = QPlainTextEdit()
+        text.setReadOnly(True)
+        text.setPlainText(self.body)
+        layout.addWidget(text)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        dialog.resize(560, 390)
+        dialog.exec()
+        dialog.deleteLater()
+
     def download(self):
-        if not self.asset or self.fetch.reply is not None:
+        if (not self.asset or len(self.proof) != 2 or not all(self.proof)
+                or self.fetch.reply is not None or self.installing):
             return
-        prompt = tr('Se descargará el paquete de GitHub y se comprobará su SHA-256. El paquete no lleva firma. El sistema puede pedir autorización. Se guardarán las preferencias y se reiniciará la interfaz.')
+        prompt = tr('Se comprobarán la firma del proyecto y el SHA-256 antes de instalar. El sistema puede pedir autorización. Se guardarán las preferencias y se reiniciará la interfaz.')
         if QMessageBox.question(self, tr('Actualizar ahora'), self.asset[0] + '\n\n' + prompt,
                                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                                 QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
             return
         self.busy(True)
-        self.bar.setRange(0, 100)
-        self.bar.setValue(0)
+        self.bar.setRange(0, 0)
         self.bar.show()
-        self.message.setText(tr('Descargando y verificando…'))
-        self.fetch.start(self.tag, self.asset)
+        self.message.setText(tr('Comprobando la firma del proyecto…'))
+        self.fetch.start(self.tag, self.proof[0])
+
+    def downloaded(self, data):
+        file = self.fetch.asset
+        if not releases.matches(data, file):
+            self.install(None)
+            return
+        if file == self.proof[0]:
+            self.manifest = data
+            self.fetch.start(self.tag, self.proof[1])
+            return
+        if file == self.proof[1]:
+            verified = releases.verify(self.manifest, data, self.tag[1:])
+            if verified.get(self.asset[0]) != self.asset[1]:
+                self.busy(False)
+                self.bar.hide()
+                self.message.setText(tr('Firma o sumas no válidas. Actualización bloqueada.'))
+                return
+            self.bar.setRange(0, 100)
+            self.bar.setValue(0)
+            self.message.setText(tr('Firma verificada. Descargando el paquete…'))
+            self.fetch.start(self.tag, self.asset)
+            return
+        self.install(data)
 
     def install(self, data):
+        self.busy(False)
         if data:
             self.installing = True
             self.parentWidget().setEnabled(False)

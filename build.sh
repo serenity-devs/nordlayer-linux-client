@@ -18,7 +18,7 @@ Section: net
 Homepage: https://github.com/serenity-devs/nordlayer-linux-client
 Priority: optional
 Maintainer: jaimeze <vpn-tray-for-nordlayer.reflector322@silomails.com>
-Depends: python3 (>= 3.10), python3-pyqt6, python3-dbus, python3-dbus.mainloop.pyqt6, python3-pexpect, qt6-qpa-plugins, qt6-svg-plugins | libqt6svg6 (<< 6.7.2-5~)
+Depends: gpgv, python3 (>= 3.10), python3-pyqt6, python3-dbus, python3-dbus.mainloop.pyqt6, python3-pexpect, qt6-qpa-plugins, qt6-svg-plugins | libqt6svg6 (<< 6.7.2-5~)
 Recommends: qt6-wayland, packagekit
 Suggests: nordlayer (>= 3.5), x-terminal-emulator
 Description: Unofficial desktop tray controller for the NordLayer Linux client

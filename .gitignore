@@ -7,3 +7,10 @@ dist/
 .env.*
 *.log
 *.rpm
+# Never commit signing material or backups.
+*.rev
+*.key
+*.kbx
+*.asc
+*.gpg
+!/release-key.gpg

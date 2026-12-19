@@ -19,6 +19,10 @@ def set_language(choice):
     _language = resolve_language(choice)
 
 
+def language_code():
+    return _language
+
+
 def tr(text):
     return EN.get(text, text) if _language == 'en' else text
 
@@ -137,10 +141,15 @@ EN = {
     'Actualizar ahora': 'Update now',
     'Las descargas solo se inician con tu autorización.': 'Downloads start only with your approval.',
     'Instalación manual desde GitHub.': 'Install manually from GitHub.',
-    'Se descargará el paquete de GitHub y se comprobará su SHA-256. El paquete no lleva firma. El sistema puede pedir autorización. Se guardarán las preferencias y se reiniciará la interfaz.': 'The app will download the unsigned package from GitHub and check its SHA-256. The system may request authorization. Preferences will be saved and the app will restart.',
     'Descargando y verificando…': 'Downloading and verifying…',
     'Esperando al instalador del sistema…': 'Waiting for the system installer…',
     'Descarga o verificación fallida. No se ha instalado nada.': 'Download or verification failed. Nothing was installed.',
     'No se pudo confirmar la instalación. Comprueba PackageKit o instala el paquete desde GitHub.': 'Could not confirm installation. Check PackageKit or install the package from GitHub.',
     'Vuelve a abrir la aplicación para usar la nueva versión.': 'Reopen the app to use the new version.',
+    'Novedades': 'Release notes',
+    'Falta la firma o la lista de sumas. Actualización bloqueada.': 'Missing signature or checksums. Update blocked.',
+    'Se comprobarán la firma del proyecto y el SHA-256 antes de instalar. El sistema puede pedir autorización. Se guardarán las preferencias y se reiniciará la interfaz.': 'The project signature and SHA-256 will be checked before installation. The system may request authorization. Preferences will be saved and the app will restart.',
+    'Comprobando la firma del proyecto…': 'Checking the project signature…',
+    'Firma o sumas no válidas. Actualización bloqueada.': 'Invalid signature or checksums. Update blocked.',
+    'Firma verificada. Descargando el paquete…': 'Signature verified. Downloading the package…',
 }

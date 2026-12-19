@@ -109,34 +109,53 @@ with tempfile.TemporaryDirectory() as tmp, patch('updates.VERSION', '0.9.0'), \
             respond([dict(entry, assets=bad)])
             assert u.update_button.isHidden()
         respond([entry])
+        assert u.update_button.isHidden() and 'bloqueada' in u.message.text()
+        entry['body'] = '## Cambios\n![Imagen](https://example.invalid/x)\n---\n## Changes'
+        assert updates.localized_notes(entry['body'], 'en') == 'Changes'
+        assert updates.localized_notes(entry['body'], 'es') == 'Cambios'
+        for name in ['SHA256SUMS', 'SHA256SUMS.asc']:
+            entry['assets'].append(dict(name=name, digest=digest, size=len(payload)))
+        assert 'KiB' in respond([entry]) and u.notes.isVisible()
         assert u.update_button.isVisible()
         confirm.return_value = QMessageBox.StandardButton.No
         u.update_button.click()
         assert u.fetch.reply is None
         confirm.return_value = QMessageBox.StandardButton.Yes
         u.update_button.click()
-        assert get.call_args.args[0].url().toString() == f'https://github.com/{updates.REPO}/releases/download/v0.10.0/{filename}'
+        assert get.call_args.args[0].url().toString().endswith('/v0.10.0/SHA256SUMS')
         reply = u.fetch.reply
         reply.attribute = lambda key: (302 if key == QNetworkRequest.Attribute.HttpStatusCodeAttribute
                                        else QUrl('https://release-assets.githubusercontent.com.invalid/fake'))
         reply.finished.emit()
         assert u.fetch.reply is None and not u.installing
-        u.update_button.click()
-        u.fetch.reply.data = b'changed'
-        u.fetch.reply.finished.emit()
-        assert 'verificación fallida' in u.message.text()
-        with patch('installer.valid_package', return_value=False):
-            u.update_button.click()
-            u.fetch.reply.data = payload
+
+        def send(data):
+            u.fetch.reply.data = data
             u.fetch.reply.finished.emit()
-        bus.assert_not_called()
-        with patch('installer.valid_package', return_value=True):
-            bus.side_effect = installer.dbus.DBusException('unavailable')
+
+        def download():
             u.update_button.click()
-            u.fetch.reply.data = payload
-            u.fetch.reply.finished.emit()
-            assert 'PackageKit' in u.message.text() and not u.installing and dialog.isEnabled()
-            assert not Path(u.installer.path).exists()
+            send(payload)
+            assert get.call_args.args[0].url().toString().endswith('/SHA256SUMS.asc')
+            send(payload)
+
+        download()
+        assert 'bloqueada' in u.message.text() and not u.fetch.reply
+        with patch('updates.releases.verify', return_value={filename:digest[7:]}):
+            download()
+            assert get.call_args.args[0].url().toString().endswith('/' + filename)
+            send(b'changed')
+            assert 'verificación fallida' in u.message.text()
+            with patch('installer.valid_package', return_value=False):
+                download()
+                send(payload)
+            bus.assert_not_called()
+            with patch('installer.valid_package', return_value=True):
+                bus.side_effect = installer.dbus.DBusException('unavailable')
+                download()
+                send(payload)
+                assert 'PackageKit' in u.message.text() and not u.installing and dialog.isEnabled()
+                assert not Path(u.installer.path).exists()
     notices = []
     daily = updates.DailyCheck(dialog, settings, notices.append)
     daily.check()

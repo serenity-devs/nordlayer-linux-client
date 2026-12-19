@@ -9,7 +9,7 @@ Esta interfaz independiente controla el cliente de NordLayer instalado en el equ
 - Si se utiliza SSO, se abre el navegador para una URL HTTPS de `auth.nordlayer.com`. Los enlaces de acceso pueden contener información temporal de autenticación. No los compartas.
 - La guía de instalación se abre en el navegador cuando pulsas su botón.
 - **Buscar actualizaciones** consulta por HTTPS las versiones públicas en `api.github.com` cuando lo solicitas o, si lo activas, una vez al día mientras la aplicación está abierta. GitHub recibe la IP de salida y un identificador de la aplicación. La comparación se hace en tu equipo. La aplicación no envía la versión instalada, las preferencias ni los datos de NordLayer. Abrir la página de una versión en el navegador requiere otro clic.
-- Al confirmar **Actualizar ahora**, la aplicación descarga el paquete desde GitHub y su servicio de archivos. La solicitud identifica el paquete y la versión de destino. El archivo temporal se elimina al finalizar la operación. PackageKit gestiona la instalación y las posibles dependencias mediante los servicios del sistema. La aplicación no solicita ni guarda la contraseña de administrador.
+- Al confirmar **Actualizar ahora**, la aplicación descarga el manifiesto y su firma. Si la verificación es correcta, descarga el paquete desde GitHub y su servicio de archivos. La solicitud identifica el paquete y la versión de destino. El archivo temporal se elimina al finalizar la operación. PackageKit gestiona la instalación y las posibles dependencias mediante los servicios del sistema. La aplicación no solicita ni guarda la contraseña de administrador.
 
 ## Qué se conserva
 

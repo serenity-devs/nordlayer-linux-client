@@ -6,6 +6,7 @@ License: GPL-3.0-only AND CC0-1.0
 URL: https://github.com/serenity-devs/nordlayer-linux-client
 BuildArch: noarch
 Requires: /usr/bin/python3
+Requires: (/usr/bin/gpgv or /usr/bin/gpgv2)
 Requires: (python3-pyqt6-base or python3-PyQt6)
 Requires: (python3-dbus or python3-dbus-python)
 Requires: python3-pexpect

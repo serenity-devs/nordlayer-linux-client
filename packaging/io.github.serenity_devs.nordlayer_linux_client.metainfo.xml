@@ -45,6 +45,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.6.2" date="2026-12-19" type="development">
+      <description>
+        <p>Verify signed checksums before updates and review release notes and download size in Preferences.</p>
+        <p xml:lang="es">Verifica las sumas firmadas antes de actualizar y consulta las novedades y el tamaño de descarga en Preferencias.</p>
+      </description>
+    </release>
     <release version="0.6.1" date="2026-12-19" type="development">
       <description>
         <p>Install updates from Preferences with PackageKit and opt into daily checks.</p>

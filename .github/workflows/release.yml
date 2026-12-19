@@ -3,9 +3,11 @@ name: Pruebas y versiones
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md']
     tags: ['v*']
   pull_request:
     branches: [main]
+    paths-ignore: ['**.md']
   workflow_dispatch:
 
 permissions:
@@ -53,7 +55,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3-pyqt6 python3-dbus \
             python3-dbus.mainloop.pyqt6 python3-pexpect qt6-svg-plugins qt6-qpa-plugins dbus-daemon \
-            appstream desktop-file-utils rpm rpm2cpio cpio
+            appstream desktop-file-utils rpm rpm2cpio cpio gnupg gpgv
+
+      - name: Probar firmas con una clave temporal
+        run: /usr/bin/python3 -B test_signatures.py
 
       - name: Probar y empaquetar desde las fuentes del commit
         run: |
@@ -78,6 +83,7 @@ jobs:
           retention-days: 14
 
   compatibility:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full-ci]')
     name: ${{ matrix.image }} · ${{ matrix.arch }}
     needs: build
     runs-on: ${{ matrix.runner }}

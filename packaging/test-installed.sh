@@ -29,6 +29,9 @@ expected = {'amd64':'x86_64', '386':'i386', 'arm64':'aarch64', 'arm/v7':'arm'}
 assert arch == expected[sys.argv[1]], arch
 assert pathlib.Path(main.__file__).parent == pathlib.Path('/usr/lib/vpn-tray-for-nordlayer')
 import installer, updates
+import releases
+assert releases.KEY.is_file() and len(releases.POLICY.read_text().split()) == 3
+assert any(pathlib.Path('/usr/bin', exe).is_file() for exe in ('gpgv', 'gpgv2'))
 package, = pathlib.Path('/trial').glob('*.' + installer.package_format())
 assert installer.valid_package(package, updates.VERSION)
 assert not installer.valid_package(package, updates.VERSION + '.1')
