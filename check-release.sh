@@ -42,3 +42,12 @@ if dpkg-deb -f "$deb" Maintainer | grep -q 'localhost.invalid' || grep -q 'org.l
     echo "Faltan el mantenedor público o el identificador definitivo." >&2
     exit 1
 fi
+if [ "${1:-}" = --rpm ]; then
+    package="dist/vpn-tray-for-nordlayer-$version-1.noarch.rpm"
+    test "$(rpm -qp --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}' "$package")" = "vpn-tray-for-nordlayer-$version-1.noarch"
+    mkdir "$tree/rpm"
+    rpm2cpio "$package" > "$tree/payload.cpio"
+    (cd "$tree/rpm" && cpio -idm --quiet --no-absolute-filenames < ../payload.cpio)
+    diff -qr "$tree/usr" "$tree/rpm/usr"
+    test -x "$tree/rpm/usr/bin/vpn-tray-for-nordlayer"
+fi

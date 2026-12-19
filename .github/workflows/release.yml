@@ -50,7 +50,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends python3-pyqt6 python3-dbus \
             python3-dbus.mainloop.pyqt6 python3-pexpect qt6-svg-plugins qt6-qpa-plugins dbus-daemon \
-            appstream desktop-file-utils
+            appstream desktop-file-utils rpm rpm2cpio cpio
 
       - name: Probar y empaquetar desde las fuentes del commit
         run: |
@@ -63,21 +63,72 @@ jobs:
           cat "$RUNNER_TEMP/build.log"
 
       - name: Guardar el paquete, las fuentes y las sumas
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vpn-tray-${{ steps.version.outputs.version }}
           path: |
             dist/release/vpn-tray-for-nordlayer_${{ steps.version.outputs.version }}_all.deb
             dist/release/vpn-tray-for-nordlayer_${{ steps.version.outputs.version }}.tar.gz
+            dist/release/vpn-tray-for-nordlayer-${{ steps.version.outputs.version }}-1.noarch.rpm
             dist/release/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
 
+  compatibility:
+    name: ${{ matrix.image }} · ${{ matrix.arch }}
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {image: 'ubuntu:24.04', arch: amd64, runner: ubuntu-24.04}
+          - {image: 'ubuntu:26.04', arch: amd64, runner: ubuntu-26.04}
+          - {image: 'ubuntu:24.04', arch: arm64, runner: ubuntu-24.04-arm}
+          - {image: 'ubuntu:26.04', arch: arm64, runner: ubuntu-24.04-arm}
+          - {image: 'debian:bookworm-slim', arch: amd64, runner: ubuntu-24.04}
+          - {image: 'debian:bookworm-slim', arch: '386', runner: ubuntu-24.04}
+          - {image: 'debian:bookworm-slim', arch: 'arm/v7', runner: ubuntu-24.04}
+          - {image: 'debian:trixie-slim', arch: amd64, runner: ubuntu-24.04}
+          - {image: 'debian:trixie-slim', arch: arm64, runner: ubuntu-24.04-arm}
+          - {image: 'registry.fedoraproject.org/fedora:43', arch: amd64, runner: ubuntu-24.04}
+          - {image: 'registry.fedoraproject.org/fedora:44', arch: amd64, runner: ubuntu-24.04}
+          - {image: 'registry.fedoraproject.org/fedora:44', arch: arm64, runner: ubuntu-24.04-arm}
+          - {image: 'registry.opensuse.org/opensuse/tumbleweed:latest', arch: amd64, runner: ubuntu-24.04}
+          - {image: 'registry.opensuse.org/opensuse/tumbleweed:latest', arch: arm64, runner: ubuntu-24.04-arm}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vpn-tray-${{ needs.build.outputs.version }}
+      - name: Habilitar emulación de ARM de 32 bits
+        if: matrix.arch == 'arm/v7'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static binfmt-support
+          sudo update-binfmts --enable qemu-arm
+      - name: Instalar, probar y desinstalar
+        env:
+          IMAGE: ${{ matrix.image }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          sha256sum --strict -c SHA256SUMS
+          mkdir trial
+          tar -xzf ./*.tar.gz --strip-components=1 -C trial --wildcards '*/test*.py' '*/test.sh' '*/packaging/test-installed.sh'
+          cp ./*.deb ./*.rpm trial/
+          if ! docker run --rm --platform "linux/$ARCH" -v "$PWD/trial:/trial:ro" \
+              "$IMAGE" sh /trial/packaging/test-installed.sh "$ARCH" > "$RUNNER_TEMP/test.log" 2>&1; then
+            tail -n 16 "$RUNNER_TEMP/test.log" | while IFS= read -r line; do
+              echo "::error::${line//%/%25}"
+            done
+            exit 1
+          fi
+          tail -n 20 "$RUNNER_TEMP/test.log"
+
   draft:
     name: Crear borrador de versión
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: build
+    needs: [build, compatibility]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -100,4 +151,5 @@ jobs:
             --prerelease="$PRERELEASE" --generate-notes \
             --title "VPN Tray for NordLayer $GITHUB_REF_NAME" \
             "vpn-tray-for-nordlayer_${VERSION}_all.deb" \
+            "vpn-tray-for-nordlayer-${VERSION}-1.noarch.rpm" \
             "vpn-tray-for-nordlayer_${VERSION}.tar.gz" SHA256SUMS

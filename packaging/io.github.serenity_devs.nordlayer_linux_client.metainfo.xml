@@ -45,6 +45,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.6.0" date="2026-12-19" type="development">
+      <description>
+        <p>RPM installer for Fedora and openSUSE Tumbleweed and expanded distribution tests.</p>
+        <p xml:lang="es">Instalador RPM para Fedora y openSUSE Tumbleweed y más pruebas de compatibilidad.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-19" type="development">
       <description>
         <p>Beta with manual update checks, bilingual documentation and screenshots in the software catalog.</p>

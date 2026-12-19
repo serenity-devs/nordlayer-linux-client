@@ -9,6 +9,7 @@ name=vpn-tray-for-nordlayer
 prefix="$name-$version"
 archive="${name}_$version.tar.gz"
 deb="${name}_${version}_all.deb"
+rpm="$prefix-1.noarch.rpm"
 mkdir -p dist
 work=$(mktemp -d dist/.build.XXXXXXXX)
 trap 'rm -rf "$work"' EXIT
@@ -19,13 +20,14 @@ tar -xzf "$work/out/$archive" -C "$work"
     cd "$work/$prefix"
     ./test.sh
     ./build.sh
-    ./check-release.sh
-    mv "dist/$deb" ../out/
+    ./build-rpm.sh
+    ./check-release.sh --rpm
+    mv "dist/$deb" "dist/$rpm" ../out/
 )
 (
     cd "$work/out"
-    sha256sum "$deb" "$archive" > SHA256SUMS
+    sha256sum "$deb" "$rpm" "$archive" > SHA256SUMS
     sha256sum --strict -c SHA256SUMS
 )
 mkdir -p dist/release
-mv "$work/out/$deb" "$work/out/$archive" "$work/out/SHA256SUMS" dist/release/
+mv "$work/out/$deb" "$work/out/$rpm" "$work/out/$archive" "$work/out/SHA256SUMS" dist/release/

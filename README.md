@@ -1,6 +1,6 @@
 # Bandeja VPN para NordLayer
 
-**Beta 0.5.0** · [English](docs/README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidencias](https://github.com/serenity-devs/nordlayer-linux-client/issues)
+**Beta 0.6.0** · [English](docs/README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidencias](https://github.com/serenity-devs/nordlayer-linux-client/issues)
 
 Consulta de un vistazo si estás conectado, elige entre servidores privados y compartidos y controla la VPN desde la bandeja del sistema.
 
@@ -10,16 +10,44 @@ Interfaz gráfica independiente y no oficial para el cliente NordLayer. La versi
 
 ## Instalación
 
+Elige el paquete de tu distribución en [Releases](https://github.com/serenity-devs/nordlayer-linux-client/releases). Las versiones en desarrollo de esta rama pueden adelantarse a la última descarga publicada. Cada formato usa el mismo archivo para todas sus arquitecturas. Es necesario tener las bibliotecas de Qt y el cliente de NordLayer correspondiente al equipo para conectar.
+
+| Distribución | Formato | Arquitecturas incluidas en las pruebas automáticas |
+|---|---|---|
+| Ubuntu 24.04 y 26.04 | DEB | AMD64, ARM64 |
+| Debian 12 | DEB | AMD64, i386, ARMv7 (emulado) |
+| Debian 13 | DEB | AMD64, ARM64 |
+| Fedora 43 | RPM | AMD64 |
+| Fedora 44 y openSUSE Tumbleweed | RPM | AMD64, ARM64 |
+
+Consulta los [resultados de las pruebas](https://github.com/serenity-devs/nordlayer-linux-client/actions/workflows/release.yml) para cada versión. Se usan contenedores, una pantalla virtual y un cliente simulado. La conexión real se ha probado en KDE Plasma sobre Ubuntu AMD64. Ubuntu 22.04 queda fuera por la dependencia de D-Bus para PyQt6.
+
+### Fedora y openSUSE Tumbleweed
+
+A partir de la 0.6.0, descarga el RPM desde la publicación del proyecto. En su carpeta, utiliza el comando de tu distribución.
+
+**Fedora**
+
+    sudo dnf install ./vpn-tray-for-nordlayer-0.6.0-1.noarch.rpm
+
+**openSUSE Tumbleweed**
+
+    sudo zypper install ./vpn-tray-for-nordlayer-0.6.0-1.noarch.rpm
+
+El RPM se distribuye sin firma. Comprueba los archivos con el SHA256SUMS de la misma versión. Para quitar la interfaz usa `sudo dnf remove vpn-tray-for-nordlayer` o `sudo zypper remove vpn-tray-for-nordlayer`.
+
+### Ubuntu y Debian
+
 Para generar el instalador en Ubuntu o Debian con las dependencias disponibles, ejecuta desde una terminal de usuario
 
     git clone https://github.com/serenity-devs/nordlayer-linux-client.git
     cd nordlayer-linux-client
     ./build.sh
-    sudo apt install ./dist/vpn-tray-for-nordlayer_0.5.0_all.deb
+    sudo apt install ./dist/vpn-tray-for-nordlayer_0.6.0_all.deb
 
 Si ya tienes el paquete, abre una terminal en su carpeta y ejecuta
 
-    sudo apt install ./vpn-tray-for-nordlayer_0.5.0_all.deb
+    sudo apt install ./vpn-tray-for-nordlayer_0.6.0_all.deb
 
 El paquete puede instalarse sin Plasma, Konsole ni el cliente de NordLayer. Si falta `/usr/bin/nordlayer`, el panel enlaza con la [guía del fabricante](https://help.nordlayer.com/docs/installing-on-linux). Sigue las instrucciones del fabricante para instalar el cliente y pulsa **Actualizar**. La aplicación no descarga software ni añade repositorios. Se recomienda el cliente 3.5 o superior. Las respuestas de referencia son de la versión 3.6.1.
 
@@ -40,7 +68,7 @@ Pulsa **Preferencias** para seleccionar español, inglés o el idioma del sistem
 
 Puedes configurar el inicio con el escritorio, las notificaciones de cambios de conexión y la ocultación de cuenta, organización, red e IP en el panel. El nombre del servidor y el protocolo permanecen visibles. El ajuste solo afecta al panel de estado. No oculta los datos que introduces al iniciar sesión.
 
-**Buscar actualizaciones** consulta las 100 publicaciones más recientes de GitHub y compara sus números con la versión instalada de esta interfaz. Por defecto busca versiones estables. Marca **Incluir versiones beta** antes de consultar y pulsa **Guardar** si quieres recordar la opción. Si hay una versión más reciente, **Ver versión en GitHub** abre su página en el navegador. Descarga el archivo .deb y sigue los pasos de instalación. El botón **Actualizar** del panel sigue dedicado al estado de la VPN.
+**Buscar actualizaciones** consulta las 100 publicaciones más recientes de GitHub y compara sus números con la versión instalada de esta interfaz. Por defecto busca versiones estables. Marca **Incluir versiones beta** antes de consultar y pulsa **Guardar** si quieres recordar la opción. Si hay una versión más reciente, **Ver versión en GitHub** abre su página en el navegador. Descarga el archivo .deb o .rpm y sigue los pasos de instalación. El botón **Actualizar** del panel sigue dedicado al estado de la VPN.
 
 ![Preferencias de la aplicación](docs/screenshots/preferences-es.png)
 
@@ -64,11 +92,11 @@ Para desinstalar, desmarca el inicio automático, sal de la aplicación y ejecut
 
 Para trabajar desde el código fuente, instala las dependencias en una versión de Ubuntu o Debian que incluya Python 3.10 o posterior y los siguientes paquetes
 
-    sudo apt install python3-pyqt6 python3-dbus python3-dbus.mainloop.pyqt6 python3-pexpect qt6-svg-plugins qt6-qpa-plugins dbus-daemon appstream desktop-file-utils
+    sudo apt install python3-pyqt6 python3-dbus python3-dbus.mainloop.pyqt6 python3-pexpect qt6-svg-plugins qt6-qpa-plugins dbus-daemon appstream desktop-file-utils rpm rpm2cpio cpio
 
 En sistemas anteriores que no incluyan `qt6-svg-plugins` por separado, instala `libqt6svg6` en su lugar.
 
-Ejecuta `./test.sh` para probar con un bus privado, pantalla virtual y cliente simulado. Ejecuta `./build.sh` para regenerar el .deb en la carpeta `dist/` del proyecto. No hay scripts de instalación que inicien servicios o modifiquen NordLayer.
+Ejecuta `./test.sh` para probar con un bus privado, pantalla virtual y cliente simulado. Ejecuta `./build.sh` para regenerar el .deb o `./build-rpm.sh` para el RPM en la carpeta `dist/` del proyecto. No hay scripts de instalación que inicien servicios o modifiquen NordLayer.
 
 ## Versiones
 
@@ -76,7 +104,7 @@ Ejecuta `./test.sh` para probar con un bus privado, pantalla virtual y cliente s
 
 1. Actualiza `VERSION` con el número X.Y.Z, los ejemplos de ambos README y la primera entrada de versiones del XML de AppStream. Usa `type="development"` para una beta o `type="stable"` para una versión estable.
 2. Sube el cambio a `main` y revisa las pruebas. Para preparar una entrega, crea y sube una etiqueta `vX.Y.Z` sobre el commit comprobado. La etiqueta será pública. El flujo rechaza etiquetas que no coincidan con `VERSION`.
-3. Revisa el borrador en GitHub Releases. Comprueba las notas, el indicador de versión preliminar y los tres adjuntos. Con el instalador, las fuentes y `SHA256SUMS` en la misma carpeta, ejecuta `sha256sum -c SHA256SUMS`. Publica manualmente cuando esté listo.
+3. Revisa el borrador en GitHub Releases. Comprueba las notas, el indicador de versión preliminar y los cuatro adjuntos. Con ambos instaladores, las fuentes y `SHA256SUMS` en la misma carpeta, ejecuta `sha256sum -c SHA256SUMS`. Publica manualmente cuando esté listo.
 
 ## Licencias
 
