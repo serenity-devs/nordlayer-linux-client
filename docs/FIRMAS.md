@@ -6,11 +6,11 @@ The OpenPGP signature covers the project DEB, RPM and source archive through `SH
 
 **VPN Tray for NordLayer** · `A576 ED42 281D AB82 8611 BACB B00B 74B2 15AE 8194`
 
-Guarda [release-key.gpg](../release-key.gpg), SHA256SUMS, SHA256SUMS.asc y el instalador en una carpeta vacía. Para el DEB de la 0.9.0, verifica la huella y después ejecuta los dos controles juntos. Cambia el nombre si has descargado el RPM.
+Guarda [release-key.gpg](../release-key.gpg), SHA256SUMS, SHA256SUMS.asc y el instalador en una carpeta vacía. Para el DEB de la 0.9.1, verifica la huella y después ejecuta los dos controles juntos. Cambia el nombre si has descargado el RPM.
 
     gpg --show-keys --fingerprint release-key.gpg
     gpgv --keyring "$PWD/release-key.gpg" SHA256SUMS.asc SHA256SUMS &&
-      grep -F '  vpn-tray-for-nordlayer_0.9.0_all.deb' SHA256SUMS | sha256sum --strict -c -
+      grep -F '  vpn-tray-for-nordlayer_0.9.1_all.deb' SHA256SUMS | sha256sum --strict -c -
 
 El resultado debe mostrar una firma válida y el archivo esperado con su suma correcta. En algunas distribuciones el ejecutable se llama `gpgv2`. La aplicación comprueba además la subclave autorizada y su fecha límite. Estas firmas no equivalen a firmar el repositorio APT o a la firma nativa de un RPM.
 

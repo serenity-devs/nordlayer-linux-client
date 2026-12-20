@@ -45,6 +45,12 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.9.1" date="2026-12-20" type="development">
+      <description>
+        <p>RC2 simplifies the signed-out panel, waits for gateways after sign-in and sizes Preferences to fit its contents.</p>
+        <p xml:lang="es">La RC2 simplifica el panel sin sesión, espera a que se carguen los servidores tras el acceso y ajusta la altura de Preferencias.</p>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-12-20" type="development">
       <description>
         <p>RC1 adds adaptive status checks, optional network and resume events, and animated feedback during VPN operations.</p>

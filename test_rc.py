@@ -73,6 +73,8 @@ panel.show()
 wait(lambda: panel.job is None)
 assert panel.key == 'out'
 assert panel.timer.interval() == 30000
+assert not panel.note.text() and panel.note.isVisible()
+assert panel.note.height() >= panel.note.fontMetrics().height()
 panel.receive(('pending', None, {}))
 panel.schedule()
 assert panel.timer.interval() == 2000 and panel.animation.isActive()
@@ -137,6 +139,51 @@ with patch.object(backend,'run',side_effect=connected):
     assert commands == ['status','status','disconnect','status'], commands
     assert not panel.animation.isActive() and not panel.elapsed.isVisible()
     assert panel.key == 'off'
+
+# A new session may appear before the daemon has populated its gateways.
+panel.receive(('out', None, {}))
+gate.clear()
+loading = threading.Event()
+answers = iter([(0, ''), (1, 'not ready'), (0, 'Private gateways:\nOffice │ office │')])
+def first_list(command):
+    if command == 'status':
+        return 0, 'VPN: Not Connected'
+    assert command == 'gateways'
+    loading.set()
+    assert gate.wait(5)
+    return next(answers)
+
+
+with patch.object(backend,'run',side_effect=first_list):
+    panel.signing_in = True
+    panel.complete('')
+    wait(lambda: loading.is_set() and panel.title.text() == main.tr('Cargando servidores…'))
+    assert panel.progress.isVisible() and not panel.note.text()
+    gate.set()
+    for delay in main.GATEWAY_RETRIES[:2]:
+        wait(lambda: panel.job is None)
+        assert panel.animation.isActive() and panel.progress.isVisible()
+        assert panel.timer.interval() == delay and not panel.note.text()
+        assert not panel.power.isEnabled()
+        panel.timer.timeout.emit()
+    wait(lambda: panel.job is None)
+    assert panel.ready and not panel.animation.isActive()
+    assert panel.servers.findData('office') >= 0
+
+panel.receive(('out', None, {}))
+for delay in main.GATEWAY_RETRIES:
+    panel.receive(('off', {}, {}))
+    panel.schedule()
+    assert panel.timer.interval() == delay and not panel.note.text()
+panel.receive(('off', {}, {}))
+panel.schedule()
+assert not panel.animation.isActive() and panel.timer.interval() == 8000
+assert panel.note.isVisible() and panel.note.text() == main.tr('No se han podido leer los servidores.')
+panel.receive(('off', {'office':('Office','private')}, {}))
+panel.receive(('off', {}, {}))
+assert not panel.retrying_gateways() and panel.note.isVisible()
+panel.receive(('out', None, {}))
+assert not panel.note.text() and not panel.retrying_gateways()
 
 # Explicit exit, unlike the usual window close, must end even without a tray.
 gate.clear()

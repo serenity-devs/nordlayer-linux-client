@@ -1,6 +1,6 @@
 # Bandeja VPN para NordLayer
 
-**0.9.0 RC1** · [English](docs/README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidencias](https://github.com/serenity-devs/nordlayer-linux-client/issues)
+**0.9.1 RC2** · [English](docs/README.en.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidencias](https://github.com/serenity-devs/nordlayer-linux-client/issues)
 
 Consulta de un vistazo si estás conectado, elige entre servidores privados y compartidos y controla la VPN desde la bandeja del sistema.
 
@@ -37,11 +37,11 @@ A partir de la 0.6.0, descarga el RPM desde la publicación del proyecto. En su 
 
 **Fedora**
 
-    sudo dnf install ./vpn-tray-for-nordlayer-0.9.0-1.noarch.rpm
+    sudo dnf install ./vpn-tray-for-nordlayer-0.9.1-1.noarch.rpm
 
 **openSUSE Tumbleweed**
 
-    sudo zypper install ./vpn-tray-for-nordlayer-0.9.0-1.noarch.rpm
+    sudo zypper install ./vpn-tray-for-nordlayer-0.9.1-1.noarch.rpm
 
 Comprueba la firma de las sumas antes de instalar el RPM. Para quitar la interfaz usa `sudo dnf remove vpn-tray-for-nordlayer` o `sudo zypper remove vpn-tray-for-nordlayer`.
 
@@ -49,7 +49,7 @@ Comprueba la firma de las sumas antes de instalar el RPM. Para quitar la interfa
 
 Abre una terminal en la carpeta de descarga y ejecuta
 
-    sudo apt install ./vpn-tray-for-nordlayer_0.9.0_all.deb
+    sudo apt install ./vpn-tray-for-nordlayer_0.9.1_all.deb
 
 El paquete puede instalarse sin Plasma, Konsole ni el cliente de NordLayer. Si falta `/usr/bin/nordlayer`, el panel enlaza con la [guía del fabricante](https://help.nordlayer.com/docs/installing-on-linux). Sigue las instrucciones del fabricante para instalar el cliente y pulsa **Actualizar**. La aplicación no instala el cliente oficial ni añade repositorios. Se recomienda el cliente 3.5 o superior. Las respuestas de referencia son de la versión 3.6.1.
 
@@ -114,7 +114,7 @@ Para desinstalar, desmarca el inicio automático, sal de la aplicación y ejecut
 
 **¿Por qué sigue el escudo ámbar?** El cliente aún no ha confirmado el resultado. Comprueba la red y ejecuta `nordlayer status` si la espera se prolonga. No des por activa la VPN hasta ver el estado conectado.
 
-**¿No aparece la RC1?** Activa «Incluir versiones beta». Si la actualización está bloqueada, comprueba los archivos de la publicación y la [firma](docs/FIRMAS.md). Si falta PackageKit, puedes instalar el archivo verificado con el gestor de tu distribución.
+**¿No aparece la RC2?** Activa «Incluir versiones beta». Si la actualización está bloqueada, comprueba los archivos de la publicación y la [firma](docs/FIRMAS.md). Si falta PackageKit, puedes instalar el archivo verificado con el gestor de tu distribución.
 
 ## Proyecto
 

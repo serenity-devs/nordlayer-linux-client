@@ -19,6 +19,8 @@ from widgets import GatewayBox, Preferences, Connection, ask, help_dialog, headi
 from tray import Tray, DesktopTray, is_plasma, APP, SNI
 
 INSTALL_URL = 'https://help.nordlayer.com/docs/installing-on-linux'
+# The daemon can report a signed-in account before its gateway list is ready.
+GATEWAY_RETRIES = (1000, 2000, 4000)
 LABELS = {'missing':'Falta NordLayer', 'blocked':'Cliente sin permisos',
           'out':'Sin sesión','unknown':'Estado desconocido','pending':'En proceso',
           'on':'VPN conectada','off':'VPN desconectada'}
@@ -33,6 +35,7 @@ def open_sso(url):
 
 class Worker(QThread):
     prompt = pyqtSignal(int,object,str)
+    loading_gateways = pyqtSignal()
     def __init__(self, func):
         super().__init__()
         self.func = func
@@ -53,7 +56,7 @@ class Worker(QThread):
         except Exception:
             self.result = None
 
-def inspect(load=False):
+def inspect(load=False, loading=None):
     problem = backend.client_problem()
     if problem:
         return problem, None, {}
@@ -61,6 +64,8 @@ def inspect(load=False):
     key = backend.state(code, output)
     rows = None
     if key in ('off','on') and load:
+        if key == 'off' and loading:
+            loading()
         rc, data = backend.run('gateways')
         rows = backend.gateways(data) if rc == 0 else {}
     details = backend.details(output) if key == 'on' else {}
@@ -105,6 +110,7 @@ class Panel(QWidget):
         self.job = None
         self.busy = False
         self.ready = False
+        self.gateway_attempts = 0
         self.queued = None
         self.exiting = False
         self.recheck = False
@@ -196,7 +202,19 @@ class Panel(QWidget):
     def schedule(self):
         if not self.job and not self.exiting and not self.debounce.isActive():
             visible = self.isVisible() and not self.isMinimized()
-            self.timer.start(1000 * events.interval(self.key, visible))
+            if self.retrying_gateways():
+                self.timer.start(GATEWAY_RETRIES[self.gateway_attempts - 1])
+            else:
+                self.timer.start(1000 * events.interval(self.key, visible))
+
+    def retrying_gateways(self):
+        return self.key == 'off' and not self.ready and 0 < self.gateway_attempts <= len(GATEWAY_RETRIES)
+
+    def loading_gateways(self):
+        if self.sender() is self.job and not self.queued and not self.exiting:
+            self.slow.stop()
+            self.busy = True
+            self.render(tr('Cargando servidores…'))
 
     def leave_app(self):
         self.exiting = True
@@ -236,7 +254,7 @@ class Panel(QWidget):
             self.refresh(activity=tr('Comprobando la conexión…'))
 
     def slow_query(self):
-        if self.job and not self.busy:
+        if self.job and not self.busy and not self.retrying_gateways():
             self.render(tr('Comprobando la conexión…'))
 
     def animate(self):
@@ -353,7 +371,9 @@ class Panel(QWidget):
 
     def render_state(self, activity):
         key = self.key
-        busy = self.busy or (bool(activity) and not self.job)
+        if self.retrying_gateways() and not activity:
+            activity = tr('Cargando servidores…')
+        busy = self.busy or self.retrying_gateways() or (bool(activity) and not self.job)
         self.activity = activity
         active = busy or key == 'pending'
         self.progress.setVisible(active)
@@ -400,20 +420,20 @@ class Panel(QWidget):
         msg = {'missing':tr('Instala el cliente oficial de NordLayer y pulsa Actualizar.'),
                'blocked':tr('No se puede ejecutar /usr/bin/nordlayer. Revisa los permisos del cliente.'),
                'unknown':tr('Comprueba nordlayer status en la terminal. No se cambiará la VPN sin conocer su estado.'),
-               'out':tr('Accede con tu cuenta de empresa.'),
                'pending':tr('Esperando a NordLayer…')}.get(key,'')
         if key == 'unknown' and self.details.get('problem'):
             msg = self.details['problem']
-        if key=='off' and not self.servers.currentData():
+        if key=='off' and not busy and not self.servers.currentData():
             if not self.servers.count():
                 msg = tr('No se han podido leer los servidores.')
             elif self.settings.value('server',''):
                 msg = tr('El servidor guardado ya no está disponible. Elige otro.')
             else:
                 msg = tr('Elige un servidor. Se recordará para próximas conexiones.')
-        # Reserve the note's space while the two sign-in buttons swap places.
+        # Keep a line of breathing room above the sign-in buttons.
         self.note.setText(msg)
-        self.note.setVisible(bool(msg) and (not busy or signing_in))
+        self.note.setMinimumHeight(self.note.fontMetrics().height() if key == 'out' else 0)
+        self.note.setVisible(key == 'out' or (bool(msg) and not busy))
 
     def populate_servers(self, rows):
         self.gateways = rows
@@ -483,6 +503,7 @@ class Panel(QWidget):
                 return
             done(job.result)
             self.schedule()
+        job.loading_gateways.connect(self.loading_gateways)
         job.prompt.connect(self.prompt)
         job.finished.connect(finish)
         job.start()
@@ -493,8 +514,13 @@ class Panel(QWidget):
 
     def refresh(self, force=False, activity=''):
         self.tray.check()
+        self.read_status(force, activity)
+
+    def read_status(self, force=False, activity='', *, keep_busy=False):
+        first = not self.ready and self.gateway_attempts == 0
         load = force or not self.ready
-        self.work(lambda _:inspect(load),self.receive,activity)
+        self.work(lambda job: inspect(load, job.loading_gateways.emit if first else None),
+                  self.receive, activity, keep_busy=keep_busy)
 
     def receive(self,result):
         key, rows, details = result or ('unknown',None,{})
@@ -506,6 +532,12 @@ class Panel(QWidget):
             self.ready = False
             self.gateways = {}
             self.servers.clear()
+        if key != 'off' or rows:
+            self.gateway_attempts = 0
+        elif rows is not None:
+            # Only give a new session the short retry window.
+            limit = len(GATEWAY_RETRIES) + 1
+            self.gateway_attempts = limit if self.ready else min(self.gateway_attempts + 1, limit)
         if rows is not None:
             self.ready = bool(rows)
             self.populate_servers(rows)
@@ -519,17 +551,17 @@ class Panel(QWidget):
         # Refresh before displaying the final state, avoiding a stale intermediate frame.
         if self.signing_in:
             self.ready = False
+            self.gateway_attempts = 0
         self.signing_in = False
         self.recheck = False
         self.debounce.stop()
-        load = not self.ready
-        self.work(lambda _:inspect(load),self.receive,keep_busy=True)
+        self.read_status(keep_busy=True)
         if error or error is None:
             self.open_panel()
             QMessageBox.warning(self,tr('Bandeja VPN para NordLayer'),error or tr('No se pudo completar la operación.'))
 
     def toggle(self):
-        if self.busy or QApplication.activeModalWidget():
+        if self.busy or self.retrying_gateways() or QApplication.activeModalWidget():
             return
         if self.key == 'off' and not self.servers.currentData():
             self.open_panel()

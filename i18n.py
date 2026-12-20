@@ -76,7 +76,7 @@ EN = {
     'Inicio automático': 'Autostart',
     'No se pudo actualizar el inicio automático.': 'Could not change the autostart setting.',
     'Comprueba nordlayer status en la terminal. No se cambiará la VPN sin conocer su estado.': 'Run nordlayer status in the terminal. VPN controls are disabled until the status is known.',
-    'Accede con tu cuenta de empresa.': 'Sign in with your work account.',
+    'Cargando servidores…': 'Loading gateways…',
     'Esperando a NordLayer…': 'Waiting for NordLayer…',
     'No se han podido leer los servidores.': 'Could not load gateways.',
     'El servidor guardado ya no está disponible. Elige otro.': 'The saved gateway is unavailable. Choose another.',

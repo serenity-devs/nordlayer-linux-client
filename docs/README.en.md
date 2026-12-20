@@ -1,6 +1,6 @@
 # VPN Tray for NordLayer
 
-**0.9.0 RC1** · [Español](../README.md) · [Report an issue](https://github.com/serenity-devs/nordlayer-linux-client/issues)
+**0.9.1 RC2** · [Español](../README.md) · [Report an issue](https://github.com/serenity-devs/nordlayer-linux-client/issues)
 
 An independent, unofficial Linux desktop interface for the NordLayer command-line client. A NordLayer account and the [official Linux client](https://help.nordlayer.com/docs/installing-on-linux) are required to connect. The VPN software is installed separately.
 
@@ -21,11 +21,11 @@ Choose the package for your distribution from [Releases](https://github.com/sere
 
 **Fedora**
 
-    sudo dnf install ./vpn-tray-for-nordlayer-0.9.0-1.noarch.rpm
+    sudo dnf install ./vpn-tray-for-nordlayer-0.9.1-1.noarch.rpm
 
 **openSUSE Tumbleweed**
 
-    sudo zypper install ./vpn-tray-for-nordlayer-0.9.0-1.noarch.rpm
+    sudo zypper install ./vpn-tray-for-nordlayer-0.9.1-1.noarch.rpm
 
 Check downloads against SHA256SUMS. Remove the app with `sudo dnf remove vpn-tray-for-nordlayer` or `sudo zypper remove vpn-tray-for-nordlayer`.
 
@@ -33,7 +33,7 @@ Check downloads against SHA256SUMS. Remove the app with `sudo dnf remove vpn-tra
 
 **Ubuntu and Debian**
 
-From the download directory, run `sudo apt install ./vpn-tray-for-nordlayer_0.9.0_all.deb`. Launch VPN Tray for NordLayer from your desktop menu as a regular user. If the official client is missing, follow the installation guide and click **Refresh**.
+From the download directory, run `sudo apt install ./vpn-tray-for-nordlayer_0.9.1_all.deb`. Launch VPN Tray for NordLayer from your desktop menu as a regular user. If the official client is missing, follow the installation guide and click **Refresh**.
 
 Sign in, complete your organization's authentication steps and select a private or shared gateway. The app remembers your choice. Selecting a different gateway takes effect on your next connection.
 
@@ -63,7 +63,7 @@ Checks run every 15 seconds while connected and 30 while disconnected in the bac
 
 - **Missing icon?** Check hidden icons or launch the app again to restore the panel.
 - **Still waiting?** Run `nordlayer status` to confirm the connection before relying on it.
-- **Missing RC1?** Enable beta releases. If PackageKit is unavailable, install the verified package manually.
+- **Missing RC2?** Enable beta releases. If PackageKit is unavailable, install the verified package manually.
 
 ## Privacy and support
 

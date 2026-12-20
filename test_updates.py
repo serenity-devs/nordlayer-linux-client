@@ -190,6 +190,12 @@ with tempfile.TemporaryDirectory() as tmp, patch('updates.VERSION', '0.9.0'), \
     settings.setValue('includeBeta', True)
     set_language('en')
     dialog = Preferences(None, settings, False)
+    dialog.resize(540, 85)
+    dialog.show()
+    app.processEvents()
+    available = dialog.screen().availableGeometry().height() - 88
+    assert dialog.height() >= min(available, dialog.form_layout.sizeHint().height())
+    assert dialog.minimumHeight() >= min(available, dialog.form_layout.sizeHint().height())
     assert dialog.updates.beta.isChecked()
     assert dialog.updates.check.text() == 'Check for updates'
 print('Consulta manual, versiones, betas, enlace, errores y cancelación correctos')

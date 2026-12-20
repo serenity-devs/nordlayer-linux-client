@@ -202,6 +202,20 @@ def help_dialog(parent):
 
 
 class Preferences(QDialog):
+    def showEvent(self, event):
+        super().showEvent(event)
+        # Some window managers restore the scroll area's minimum instead of
+        # the form's size hint. Fit the full form unless the screen is shorter.
+        content = self.form_layout
+        content.activate()
+        width = max(self.width(), self.minimumWidth())
+        height = content.sizeHint().height()
+        if content.hasHeightForWidth():
+            height = max(height, content.totalHeightForWidth(width))
+        available = max(160, self.screen().availableGeometry().height() - 88)
+        self.setMinimumHeight(min(height, available))
+        self.resize(width, min(available, max(height, self.height())))
+
     def done(self, result):
         if not self.updates.installing:
             super().done(result)
@@ -209,7 +223,7 @@ class Preferences(QDialog):
     def __init__(self, parent, settings, autostart):
         super().__init__(parent)
         self.setWindowTitle(tr('Preferencias'))
-        layout = form(self, True)
+        layout = self.form_layout = form(self, True)
         layout.addWidget(heading(tr('Idioma de la aplicación')))
         self.language = QComboBox()
         self.language.setAccessibleName(tr('Idioma de la aplicación'))
